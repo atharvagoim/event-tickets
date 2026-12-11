@@ -12,9 +12,15 @@ import type { Database } from './db/client.js';
 import { authenticate, requireAdmin } from './middleware/authenticate.js';
 import { errorHandler, unknownRoute } from './middleware/error-handler.js';
 import type { AuthProvider } from './modules/auth/auth.provider.js';
-import { aiRoutes, interpretSearchHandler, supportAskHandler } from './modules/ai/ai.routes.js';
+import {
+  aiRoutes,
+  interpretSearchHandler,
+  recommendHandler,
+  supportAskHandler,
+} from './modules/ai/ai.routes.js';
 import { AnalyticsInterpreterService } from './modules/ai/analytics.interpreter.js';
 import { AnalyticsService } from './modules/ai/analytics.service.js';
+import { RecommendationsService } from './modules/ai/recommendations.service.js';
 import { InsightsService } from './modules/ai/insights.service.js';
 import { EventContentService } from './modules/ai/event-content.service.js';
 import { SearchInterpreterService } from './modules/ai/search-interpreter.service.js';
@@ -125,6 +131,16 @@ export function createApp({
     ...supportAskHandler(llm && new SupportService(llm, bookings), limiter(rateLimits.ai ?? 20)),
   );
   app.use('/api/support', requireUser, support);
+
+  const recommendations = Router();
+  recommendations.post(
+    '/',
+    ...recommendHandler(
+      llm && new RecommendationsService(llm, db, clock),
+      limiter(rateLimits.ai ?? 20),
+    ),
+  );
+  app.use('/api/recommendations', requireUser, recommendations);
 
   const admin = Router();
   admin.get('/events', async (req, res) => {

@@ -25,3 +25,8 @@ export const analyticsSchema = z.object({
 export const insightsSchema = z.object({
   days: z.union([z.literal(7), z.literal(30), z.literal(90)]).default(30),
 });
+
+export const recommendationsSchema = z.object({
+  budget: z.number().positive().max(1_000_000).optional(),
+  notes: z.string().trim().max(200).optional(),
+});
