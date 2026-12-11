@@ -731,6 +731,51 @@ paths:
         '429': { description: Too many AI requests }
         '502': { description: The AI returned an unusable response }
         '503': { description: AI not configured or temporarily unavailable }
+  /api/admin/ai/analytics:
+    post:
+      tags:
+      - Admin
+      summary: Ask a business question in plain English (admin)
+      description: The AI only chooses one of six predefined reports and its dates; the figures come from fixed database queries. Customer details are never returned. Needs GROQ_API_KEY on the server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, minLength: 2, maxLength: 300 }
+      responses:
+        '200':
+          description: Report with real figures
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      title: { type: string }
+                      query: { type: object, description: The report and dates that were used }
+                      columns:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            key: { type: string }
+                            label: { type: string }
+                      rows:
+                        type: array
+                        items: { type: object }
+        '400': { description: Invalid input }
+        '401': { description: Missing, invalid or expired token }
+        '403': { description: Administrator access required }
+        '422': { description: The question is not one of the supported reports }
+        '429': { description: Too many AI requests }
+        '502': { description: The AI returned an unusable response }
+        '503': { description: AI not configured or temporarily unavailable }
   /api/admin/bookings:
     get:
       tags:
