@@ -13,3 +13,7 @@ export const eventContentSchema = z.object({
 export const interpretSearchSchema = z.object({
   query: z.string().trim().min(2).max(300),
 });
+
+export const supportSchema = z.object({
+  question: z.string().trim().min(2).max(500),
+});
