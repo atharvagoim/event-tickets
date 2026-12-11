@@ -653,6 +653,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/admin/ai/event-content:
+    post:
+      tags:
+      - Admin
+      summary: Draft a description, highlights, FAQs and promo line with AI (admin)
+      description: Needs GROQ_API_KEY on the server. Nothing is saved; the admin reviews the draft first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, venue, category, eventDate]
+              properties:
+                name: { type: string, minLength: 3, maxLength: 150 }
+                venue: { type: string, minLength: 2, maxLength: 150 }
+                category: { type: string }
+                eventDate: { type: string, format: date-time }
+                notes: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: Generated copy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      description: { type: string, maxLength: 2000 }
+                      highlights: { type: array, items: { type: string } }
+                      faqs:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            question: { type: string }
+                            answer: { type: string }
+                      promo: { type: string, maxLength: 300 }
+        '400': { description: Invalid input }
+        '401': { description: Missing, invalid or expired token }
+        '403': { description: Administrator access required }
+        '429': { description: Too many AI requests }
+        '502': { description: The AI returned an unusable response }
+        '503': { description: AI not configured or temporarily unavailable }
   /api/admin/bookings:
     get:
       tags:
