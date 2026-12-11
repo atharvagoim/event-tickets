@@ -5,7 +5,10 @@ import { createHarness } from '../support/harness.js';
 const path = '/api/recommendations';
 const complete = vi.fn<(request: CompletionRequest) => Promise<string>>();
 const llm: LlmProvider = { complete };
-const h = createHarness({ llm });
+const h = createHarness({
+  llm,
+  rateLimits: { general: 100_000, auth: 100_000, ai: 100_000 },
+});
 const unconfigured = createHarness();
 const limited = createHarness({ llm, rateLimits: { general: 100_000, auth: 100_000, ai: 2 } });
 
