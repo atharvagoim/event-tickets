@@ -33,3 +33,21 @@ describe('loadEnv', () => {
     );
   });
 });
+
+describe('loadEnv: Groq', () => {
+  it('leaves AI features disabled when no key is set', () => {
+    expect(loadEnv(valid).GROQ_API_KEY).toBeUndefined();
+  });
+
+  it('reads the key and defaults the model', () => {
+    const env = loadEnv({ ...valid, GROQ_API_KEY: 'gsk_test_key' });
+    expect(env.GROQ_API_KEY).toBe('gsk_test_key');
+    expect(env.GROQ_MODEL).toBe('llama-3.3-70b-versatile');
+  });
+
+  it('does not echo the key in validation errors', () => {
+    expect(() => loadEnv({ ...valid, GROQ_API_KEY: 'gsk_secret', GROQ_TIMEOUT_MS: 'abc' })).toThrow(
+      expect.objectContaining({ message: expect.not.stringContaining('gsk_secret') }),
+    );
+  });
+});
