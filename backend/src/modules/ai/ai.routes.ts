@@ -1,7 +1,9 @@
 import { Router, type RequestHandler } from 'express';
 import { AppError } from '../../shared/errors.js';
 import { parse } from '../../shared/validation.js';
-import { eventContentSchema, interpretSearchSchema } from './ai.validators.js';
+import { currentUser } from '../../middleware/authenticate.js';
+import { eventContentSchema, interpretSearchSchema, supportSchema } from './ai.validators.js';
+import type { SupportService } from './support.service.js';
 import type { SearchInterpreterService } from './search-interpreter.service.js';
 import type { EventContentService } from './event-content.service.js';
 
@@ -36,6 +38,21 @@ export function interpretSearchHandler(
       if (!interpreter) throw notConfigured();
       const { query } = parse(interpretSearchSchema, req.body);
       res.json({ data: { filters: await interpreter.interpret(query) } });
+    },
+  ];
+}
+
+/** POST /api/support/ask. Answers from the caller's own bookings and the booking policies. */
+export function supportAskHandler(
+  support: SupportService | undefined,
+  limiter: RequestHandler,
+): RequestHandler[] {
+  return [
+    limiter,
+    async (req, res) => {
+      if (!support) throw notConfigured();
+      const { question } = parse(supportSchema, req.body);
+      res.json({ data: await support.ask(currentUser(req).id, question) });
     },
   ];
 }

@@ -62,6 +62,10 @@ export const api = {
         body: { query },
       }),
     ),
+  askSupport: (question: string) =>
+    unwrap(
+      request<Data<{ answer: string }>>('/api/support/ask', { method: 'POST', body: { question } }),
+    ),
   draftEventContent: (body: {
     name: string;
     venue: string;
