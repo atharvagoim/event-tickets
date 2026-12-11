@@ -10,8 +10,9 @@ const unconfigured = createHarness();
 const limited = createHarness({ llm, rateLimits: { general: 100_000, auth: 100_000, ai: 2 } });
 
 const reply = (filters: object) => complete.mockResolvedValue(JSON.stringify(filters));
-const ask = (user: { auth: object }, query: unknown = 'cheap comedy') =>
-  h.api().post(path).set(user.auth).send({ query });
+const ask = (user: { auth: Record<string, string> }, body: object = { query: 'cheap comedy' }) =>
+  h.api().post(path).set(user.auth).send(body);
+h.api().post(path).set(user.auth).send({ query });
 
 beforeEach(async () => {
   complete.mockReset();
@@ -56,14 +57,14 @@ describe('POST /api/events/interpret-search', () => {
   });
 
   it.each([
-    ['a missing question', undefined],
-    ['an empty question', '   '],
-    ['a one-letter question', 'a'],
-    ['a question over 300 characters', 'x'.repeat(301)],
-    ['a non-string question', { $ne: '' }],
-  ])('rejects %s without calling the AI', async (_label, query) => {
+    ['a missing question', {}],
+    ['an empty question', { query: '   ' }],
+    ['a one-letter question', { query: 'a' }],
+    ['a question over 300 characters', { query: 'x'.repeat(301) }],
+    ['a non-string question', { query: { $ne: '' } }],
+  ])('rejects %s without calling the AI', async (_label, body) => {
     const customer = await h.createUser();
-    const res = await ask(customer, query);
+    const res = await ask(customer, body);
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
     expect(complete).not.toHaveBeenCalled();
@@ -86,7 +87,7 @@ describe('POST /api/events/interpret-search', () => {
 
   it('sends the AI only the question, never account details', async () => {
     const customer = await h.createUser();
-    await ask(customer, 'jazz in Pune');
+    await ask(customer, { query: 'jazz in Pune' });
     const sent = JSON.stringify(complete.mock.calls[0]![0].messages);
     expect(sent).toContain('jazz in Pune');
     expect(sent).not.toContain(customer.email);
