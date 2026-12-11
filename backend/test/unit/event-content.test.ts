@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CompletionRequest, LlmProvider } from '../../src/modules/ai/llm.provider.js';
-import { EventContentService } from '../../src/modules/ai/event-content.service.js';
+import {
+  EventContentService,
+  type EventDetails,
+} from '../../src/modules/ai/event-content.service.js';
 
 const input = {
   name: 'Midnight Jazz Night',
@@ -26,7 +29,7 @@ function fake(reply: string) {
     .mockResolvedValue(reply);
   return { llm: { complete } satisfies LlmProvider, complete };
 }
-const run = (reply: string, details = input) => {
+const run = (reply: string, details: EventDetails = input) => {
   const { llm, complete } = fake(reply);
   return { result: new EventContentService(llm).generate(details), complete };
 };
