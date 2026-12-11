@@ -32,17 +32,17 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "~5.9.3",
-    "vitest": "4.1.12",
-    "@vitest/coverage-v8": "4.1.12",
-    "tsx": "^4",
-    "supertest": "^7",
-    "drizzle-kit": "^0.31",
-    "@types/express": "^5",
-    "@types/pg": "^8",
     "@types/cors": "^2",
-    "@types/supertest": "^6",
+    "@types/express": "^5",
     "@types/node": "^22",
-    "@types/swagger-ui-express": "^4"
+    "@types/pg": "^8",
+    "@types/supertest": "^6",
+    "@types/swagger-ui-express": "^4",
+    "@vitest/coverage-v8": "4.1.12",
+    "drizzle-kit": "^0.31",
+    "supertest": "^7",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "vitest": "4.1.12"
   }
 }
