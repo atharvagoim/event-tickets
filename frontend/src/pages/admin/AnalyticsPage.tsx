@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, type AnalyticsAnswer } from '../../api/endpoints';
 import { Field } from '../../components/Field';
+import { ResultTable } from '../../components/ResultTable';
 import { Notice } from '../../components/states';
 import { AdminNav } from './AdminNav';
 
@@ -23,30 +24,7 @@ function Answer({ answer }: { answer: AnalyticsAnswer }) {
       {answer.rows.length === 0 ? (
         <Notice tone="success">No data for that question and period.</Notice>
       ) : (
-        <div className="panel overflow-x-auto">
-          <table aria-label={answer.title} className="w-full text-left text-sm">
-            <thead className="text-muted border-line border-b">
-              <tr>
-                {answer.columns.map((column) => (
-                  <th key={column.key} className="px-4 py-3 font-semibold">
-                    {column.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {answer.rows.map((row, index) => (
-                <tr key={index} className="border-line border-b last:border-0">
-                  {answer.columns.map((column) => (
-                    <td key={column.key} className="px-4 py-3">
-                      {String(row[column.key] ?? '')}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ResultTable label={answer.title} columns={answer.columns} rows={answer.rows} />
       )}
       <p className="text-muted text-xs">
         The AI chose the report; the figures come straight from the database.
