@@ -11,6 +11,28 @@ export interface AnalyticsAnswer {
   rows: Record<string, string | number>[];
 }
 
+interface ReportFigures {
+  title: string;
+  columns: { key: string; label: string }[];
+  rows: Record<string, string | number>[];
+}
+interface Comparison {
+  current: ReportFigures;
+  previous: ReportFigures;
+}
+
+export interface InsightsAnswer {
+  period: { days: number; from: string; to: string; previousFrom: string; previousTo: string };
+  figures: {
+    revenue: Comparison;
+    cancellations: Comparison;
+    categories: Comparison;
+    topEvents: Comparison;
+    occupancy: ReportFigures;
+  };
+  insight: { summary: string; highlights: string[]; concerns: string[] };
+}
+
 export interface EventDraft {
   description: string;
   highlights: string[];
@@ -68,6 +90,10 @@ export const api = {
         method: 'POST',
         body: { query },
       }),
+    ),
+  generateInsights: (days: number) =>
+    unwrap(
+      request<Data<InsightsAnswer>>('/api/admin/ai/insights', { method: 'POST', body: { days } }),
     ),
   askAnalytics: (question: string) =>
     unwrap(

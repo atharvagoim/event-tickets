@@ -5,6 +5,7 @@ import { AppLayout } from './layouts/AppLayout';
 import { AnalyticsPage } from './pages/admin/AnalyticsPage';
 import { BookingsOverviewPage } from './pages/admin/BookingsOverviewPage';
 import { EventEditorPage } from './pages/admin/EventEditorPage';
+import { InsightsPage } from './pages/admin/InsightsPage';
 import { InventoryPage } from './pages/admin/InventoryPage';
 import { LoginPage, RegisterPage } from './pages/AuthPages';
 import { EventDetailPage } from './pages/EventDetailPage';
@@ -38,6 +39,7 @@ export function App() {
           <Route element={<RequireAdmin />}>
             <Route path="admin" element={<InventoryPage />} />
             <Route path="admin/analytics" element={<AnalyticsPage />} />
+            <Route path="admin/insights" element={<InsightsPage />} />
             <Route path="admin/bookings" element={<BookingsOverviewPage />} />
             <Route path="admin/events/new" element={<EventEditorPage />} />
             <Route path="admin/events/:id/edit" element={<EventEditorPage />} />
