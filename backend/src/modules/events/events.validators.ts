@@ -6,7 +6,7 @@ export const MAX_SEATS = 1_000_000;
 export const MAX_PRICE = 1_000_000;
 
 /** Accepts 499, 499.5 or "499.50" and normalises to a two-decimal string. */
-const money = z
+export const money = z
   .union([z.string().trim(), z.number()])
   .transform(String)
   .pipe(z.string().regex(/^\d+(\.\d{1,2})?$/, 'Enter a non-negative amount with up to 2 decimals'))
