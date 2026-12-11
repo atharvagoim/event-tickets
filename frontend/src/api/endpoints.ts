@@ -55,6 +55,13 @@ export const api = {
 
   adminEvents: (page: number) =>
     request<Page<EventDetails>>(`/api/admin/events?page=${page}&limit=20`),
+  interpretSearch: (query: string) =>
+    unwrap(
+      request<Data<{ filters: Partial<Record<string, string>> }>>('/api/events/interpret-search', {
+        method: 'POST',
+        body: { query },
+      }),
+    ),
   draftEventContent: (body: {
     name: string;
     venue: string;

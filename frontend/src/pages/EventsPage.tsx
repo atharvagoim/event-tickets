@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { api } from '../api/endpoints';
 import { Pagination } from '../components/Pagination';
 import { EmptyState, ErrorState, Loading } from '../components/states';
+import { AskAi } from '../features/events/AskAi';
 import { EventGrid } from '../features/events/EventGrid';
 import { readFilters, toSearchParams, type Filters } from '../features/events/filters';
 import { SearchFilters } from '../features/events/SearchFilters';
@@ -25,6 +26,7 @@ export function EventsPage() {
   return (
     <>
       <h1 className="mb-6 text-3xl font-extrabold">Upcoming events</h1>
+      <AskAi onFilters={apply} />
       {/* Remount when the URL changes elsewhere (category links, back button). */}
       <SearchFilters key={JSON.stringify(filters)} value={filters} onApply={apply} />
 
