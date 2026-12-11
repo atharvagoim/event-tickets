@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { anEvent, mockApi, page, renderApp, signIn } from './utils';
 
@@ -21,11 +21,13 @@ describe('asking for events in plain English', () => {
     await screen.findByText(/understood your question/i);
     const asked = calls.find((c) => c.path.startsWith('/api/events/interpret-search'))!;
     expect(asked.body).toEqual({ query: 'cheap comedy under 1000' });
-    expect(screen.getByLabelText('Category')).toHaveValue('comedy');
+    await waitFor(() => expect(screen.getByLabelText('Category')).toHaveValue('comedy'));
     expect(screen.getByLabelText('Max price (₹)')).toHaveValue(1000);
-    const lastSearch = calls.filter((c) => c.path.startsWith('/api/events/search')).at(-1)!;
-    expect(lastSearch.path).toContain('category=comedy');
-    expect(lastSearch.path).toContain('maxPrice=1000.00');
+    await waitFor(() => {
+      const lastSearch = calls.filter((c) => c.path.startsWith('/api/events/search')).at(-1)!;
+      expect(lastSearch.path).toContain('category=comedy');
+      expect(lastSearch.path).toContain('maxPrice=1000.00');
+    });
   });
 
   it('replaces filters that were set before', async () => {
@@ -40,10 +42,12 @@ describe('asking for events in plain English', () => {
     await user.click(screen.getByRole('button', { name: 'Ask AI' }));
     await screen.findByText(/understood your question/i);
 
-    const lastSearch = calls.filter((c) => c.path.startsWith('/api/events/search')).at(-1)!;
-    expect(lastSearch.path).toContain('venue=Blue+Hall');
-    expect(lastSearch.path).not.toContain('category');
-    expect(lastSearch.path).not.toContain('minPrice');
+    await waitFor(() => {
+      const lastSearch = calls.filter((c) => c.path.startsWith('/api/events/search')).at(-1)!;
+      expect(lastSearch.path).toContain('venue=Blue+Hall');
+      expect(lastSearch.path).not.toContain('category');
+      expect(lastSearch.path).not.toContain('minPrice');
+    });
   });
 
   it('says so when it found nothing to filter on', async () => {
