@@ -34,3 +34,15 @@ export function toLocalInput(iso: string): string {
   const date = new Date(iso);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
+
+export const weekday = (iso: string) =>
+  new Intl.DateTimeFormat('en-IN', { weekday: 'short' }).format(new Date(iso));
+
+/** Events are stored as "venue, city"; the city is whatever follows the last comma. */
+export const cityOf = (venue: string): string => {
+  const parts = venue
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return parts.at(-1) ?? venue.trim();
+};
