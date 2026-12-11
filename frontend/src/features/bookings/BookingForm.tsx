@@ -6,6 +6,9 @@ import { Notice } from '../../components/states';
 import { formatDate, formatMoney, hasStarted, multiplyMoney } from '../../lib/format';
 import type { EventDetails } from '../../lib/types';
 
+// Mirrors the API limit in bookings.validators.ts.
+const MAX_TICKETS_PER_BOOKING = 10;
+
 export function BookingForm({ event }: { event: EventDetails }) {
   const [tickets, setTickets] = useState(1);
   const queryClient = useQueryClient();
@@ -55,7 +58,7 @@ export function BookingForm({ event }: { event: EventDetails }) {
   if (hasStarted(event.eventDate)) return <Notice tone="error">This event has started.</Notice>;
   if (event.availableSeats === 0) return <Notice tone="error">This event is sold out.</Notice>;
 
-  const max = Math.min(event.availableSeats, 10);
+  const max = Math.min(event.availableSeats, MAX_TICKETS_PER_BOOKING);
   const valid = Number.isInteger(tickets) && tickets >= 1 && tickets <= max;
 
   function submit(e: FormEvent) {
