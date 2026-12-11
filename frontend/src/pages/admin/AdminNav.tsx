@@ -1,0 +1,17 @@
+import { NavLink } from 'react-router';
+
+const tab = ({ isActive }: { isActive: boolean }) =>
+  `border-b-2 px-1 pb-2 font-semibold ${isActive ? 'border-flame' : 'text-muted border-transparent'}`;
+
+export function AdminNav() {
+  return (
+    <nav aria-label="Admin sections" className="border-line mb-6 flex gap-6 border-b">
+      <NavLink to="/admin" end className={tab}>
+        Inventory
+      </NavLink>
+      <NavLink to="/admin/bookings" className={tab}>
+        Bookings
+      </NavLink>
+    </nav>
+  );
+}

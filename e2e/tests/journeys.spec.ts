@@ -1,0 +1,108 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const unique = Date.now().toString(36);
+const customer = {
+  name: 'Priya Shah',
+  email: `priya-${unique}@example.test`,
+  password: 'e2e-customer-pass',
+};
+const eventName = `Rooftop Sessions ${unique}`;
+
+async function signIn(page: Page, email: string, password: string) {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+}
+
+const signInAdmin = (page: Page) => signIn(page, 'admin@example.test', 'e2e-admin-pass');
+
+const card = (page: Page, name: string) => page.getByRole('article').filter({ hasText: name });
+
+test.describe.configure({ mode: 'serial' });
+
+test('admin creates an event, adds seats and edits it', async ({ page }) => {
+  await signInAdmin(page);
+  await page.getByRole('link', { name: 'Admin' }).click();
+  await page.getByRole('link', { name: 'New event' }).click();
+
+  const later = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+  await page.getByLabel('Event name').fill(eventName);
+  await page.getByLabel('Event code').fill(`ROOF-${unique}`);
+  await page.getByLabel('Venue').fill('Skyline Terrace');
+  await page.getByLabel('Date and time').fill(`${later}T19:30`);
+  await page.getByLabel('Ticket price (₹)').fill('450.50');
+  await page.getByLabel('Total seats').fill('3');
+  await page.getByRole('button', { name: 'Create event' }).click();
+
+  await page.getByRole('button', { name: `Add seats to ${eventName}` }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('2');
+  await page.getByRole('dialog').getByRole('button', { name: 'Add seats' }).click();
+  await expect(page.getByText(`2 seats added to ${eventName}.`)).toBeVisible();
+
+  await page.getByRole('link', { name: `Edit ${eventName}` }).click();
+  await page.getByLabel('Venue').fill('Skyline Terrace, Pune');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('heading', { name: 'Admin dashboard' })).toBeVisible();
+});
+
+test('customer registers, searches, books and cancels', async ({ page }) => {
+  await page.goto('/register');
+  await page.getByLabel('Full name').fill(customer.name);
+  await page.getByLabel('Email').fill(customer.email);
+  await page.getByLabel('Password').fill(customer.password);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { name: 'Upcoming events' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+
+  await page.getByLabel('Event name').fill('rooftop');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(card(page, eventName)).toContainText('5 left');
+
+  await page.getByRole('button', { name: `Book ${eventName}` }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'One ticket more' }).click();
+  await expect(dialog.getByLabel('Total price')).toHaveText('₹901.00');
+  await dialog.getByRole('button', { name: 'Confirm booking' }).click();
+  await expect(dialog.getByText('You’re going!')).toBeVisible();
+  await dialog.getByRole('link', { name: 'View my bookings' }).click();
+
+  await page.getByRole('button', { name: `Cancel booking for ${eventName}` }).click();
+  await page.getByRole('button', { name: 'Yes, cancel' }).click();
+  await expect(page.getByText('The seats are back on sale.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: `Cancel booking for ${eventName}` })).toHaveCount(
+    0,
+  );
+
+  await page.getByRole('link', { name: 'Events', exact: true }).click();
+  await page.getByLabel('Event name').fill('rooftop');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(card(page, eventName)).toContainText('5 left');
+});
+
+test('sold-out events cannot be booked and admins can delete only unbooked events', async ({
+  page,
+}) => {
+  await signIn(page, customer.email, customer.password);
+  await page.getByRole('link', { name: 'Events', exact: true }).click();
+  const soldOut = page.getByRole('button', { name: 'Book The Lantern Keeper' });
+  await soldOut.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'One ticket more' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirm booking' }).click();
+  await expect(page.getByRole('dialog').getByText('You’re going!')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await expect(soldOut).toBeDisabled();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+
+  await signInAdmin(page);
+  await page.getByRole('link', { name: 'Admin' }).click();
+  await page.getByRole('button', { name: `Delete ${eventName}` }).click();
+  await page.getByRole('button', { name: 'Delete event' }).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('has bookings');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).last().click();
+
+  await page.getByRole('button', { name: 'Delete Friday Night Stand-up' }).click();
+  await page.getByRole('button', { name: 'Delete event' }).click();
+  await expect(page.getByText('Friday Night Stand-up deleted.')).toBeVisible();
+});

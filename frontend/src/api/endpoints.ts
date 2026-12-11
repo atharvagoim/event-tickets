@@ -1,0 +1,53 @@
+import type { Booking, EventDetails, Page, Session } from '../lib/types';
+import { request } from './client';
+
+export type EventPayload = Omit<EventDetails, 'id' | 'totalSeats' | 'availableSeats'>;
+type Data<T> = { data: T };
+
+const unwrap = <T>(promise: Promise<Data<T>>) => promise.then((response) => response.data);
+const query = (params: Record<string, string | number>) =>
+  new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)])).toString();
+
+export type RegisterResult =
+  { requiresEmailConfirmation: true } | ({ requiresEmailConfirmation: false } & Session);
+
+export const api = {
+  register: (body: { name: string; email: string; password: string }) =>
+    unwrap(request<Data<RegisterResult>>('/api/auth/register', { method: 'POST', body })),
+  login: (body: { email: string; password: string }) =>
+    unwrap(request<Data<Session>>('/api/auth/login', { method: 'POST', body })),
+
+  searchEvents: (params: Record<string, string | number>) =>
+    request<Page<EventDetails>>(`/api/events/search?${query(params)}`),
+  upcomingEvents: (limit: number) => request<Page<EventDetails>>(`/api/events?limit=${limit}`),
+  event: (id: string) => unwrap(request<Data<EventDetails>>(`/api/events/${id}`)),
+  createEvent: (body: EventPayload & { totalSeats: number }) =>
+    unwrap(request<Data<EventDetails>>('/api/events', { method: 'POST', body })),
+  updateEvent: (id: string, body: EventPayload) =>
+    unwrap(request<Data<EventDetails>>(`/api/events/${id}`, { method: 'PUT', body })),
+  deleteEvent: (id: string) => request<void>(`/api/events/${id}`, { method: 'DELETE' }),
+  addSeats: (id: string, seats: number) =>
+    unwrap(
+      request<Data<EventDetails>>(`/api/events/${id}/add-seats`, {
+        method: 'POST',
+        body: { seats },
+      }),
+    ),
+
+  book: (eventId: string, tickets: number, idempotencyKey: string) =>
+    unwrap(
+      request<Data<Booking>>(`/api/events/${eventId}/book`, {
+        method: 'POST',
+        body: { tickets },
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    ),
+  myBookings: () => unwrap(request<Data<Booking[]>>('/api/bookings/me')),
+  cancelBooking: (id: string) =>
+    unwrap(request<Data<Booking>>(`/api/bookings/${id}/cancel`, { method: 'POST' })),
+
+  adminEvents: (page: number) =>
+    request<Page<EventDetails>>(`/api/admin/events?page=${page}&limit=20`),
+  adminBookings: (page: number) =>
+    request<Page<Booking>>(`/api/admin/bookings?page=${page}&limit=20`),
+};

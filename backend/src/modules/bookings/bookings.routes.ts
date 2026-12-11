@@ -1,0 +1,37 @@
+import { Router, type RequestHandler } from 'express';
+import { currentUser } from '../../middleware/authenticate.js';
+import { parse, parseId } from '../../shared/validation.js';
+import type { BookingsService } from './bookings.service.js';
+import { bookSchema, idempotencyKeySchema } from './bookings.validators.js';
+
+/** POST /api/events/:id/book lives under /events but belongs to this module. */
+export function bookEventHandler(service: BookingsService): RequestHandler {
+  return async (req, res) => {
+    const { tickets } = parse(bookSchema, req.body);
+    const header = req.get('Idempotency-Key');
+    const idempotencyKey = header === undefined ? undefined : parse(idempotencyKeySchema, header);
+    const { booking, replayed } = await service.book({
+      userId: currentUser(req).id,
+      eventId: parseId(req.params.id, 'Event'),
+      tickets,
+      idempotencyKey,
+    });
+    if (replayed) res.set('Idempotent-Replayed', 'true');
+    res.status(replayed ? 200 : 201).json({ data: booking });
+  };
+}
+
+export function bookingRoutes(service: BookingsService): Router {
+  const router = Router();
+
+  router.get('/me', async (req, res) => {
+    res.json({ data: await service.listMine(currentUser(req).id) });
+  });
+
+  router.post('/:id/cancel', async (req, res) => {
+    const bookingId = parseId(req.params.id, 'Booking');
+    res.json({ data: await service.cancel(currentUser(req).id, bookingId) });
+  });
+
+  return router;
+}

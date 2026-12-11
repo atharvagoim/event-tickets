@@ -1,0 +1,85 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { vi } from 'vitest';
+import { sessionStore } from '../api/session-store';
+import { App } from '../App';
+import type { Booking, EventDetails } from '../lib/types';
+
+export function signIn(role: 'customer' | 'admin' = 'customer') {
+  sessionStore.set({
+    accessToken: 'test-token',
+    expiresAt: Math.floor(Date.now() / 1000) + 3600,
+    user: { id: 'u1', name: 'Test', email: 't@example.test', role },
+  });
+}
+
+type Reply = { status?: number; body?: unknown };
+export type Call = { method: string; path: string; body: unknown; headers: Record<string, string> };
+
+/** Replaces the network at the fetch boundary; unknown requests fail the test visibly. */
+export function mockApi(routes: Record<string, Reply | ((call: Call) => Reply)>) {
+  const calls: Call[] = [];
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    const { pathname, search } = new URL(url);
+    const call: Call = {
+      method: init.method ?? 'GET',
+      path: pathname + search,
+      body: init.body ? JSON.parse(String(init.body)) : undefined,
+      headers: init.headers as Record<string, string>,
+    };
+    calls.push(call);
+    const route = routes[`${call.method} ${pathname}`];
+    if (!route) throw new Error(`Unmocked request: ${call.method} ${pathname}`);
+    const { status = 200, body } = typeof route === 'function' ? route(call) : route;
+    return new Response(status === 204 ? null : JSON.stringify(body), { status });
+  });
+  return calls;
+}
+
+export function renderApp(path: string) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return userEvent.setup();
+}
+
+export const anEvent = (overrides: Partial<EventDetails> = {}): EventDetails => ({
+  id: 'e1',
+  eventCode: 'JAZZ-1',
+  name: 'Jazz Night',
+  venue: 'Blue Room',
+  category: 'concert',
+  description: 'Live jazz.',
+  eventDate: new Date(Date.now() + 86_400_000).toISOString(),
+  ticketPrice: '250.00',
+  totalSeats: 100,
+  availableSeats: 40,
+  ...overrides,
+});
+
+export const aBooking = (overrides: Partial<Booking> = {}): Booking => ({
+  id: 'b1000000-0000',
+  eventId: 'e1',
+  tickets: 2,
+  unitPrice: '250.00',
+  totalPrice: '500.00',
+  status: 'confirmed',
+  bookedAt: new Date().toISOString(),
+  cancelledAt: null,
+  cancellable: true,
+  event: anEvent(),
+  ...overrides,
+});
+
+export const page = <T,>(data: T[]) => ({
+  body: { data, meta: { page: 1, limit: 12, total: data.length } },
+});

@@ -1,0 +1,101 @@
+import { sql } from 'drizzle-orm';
+import {
+  check,
+  index,
+  integer,
+  numeric,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+export const userRole = pgEnum('user_role', ['customer', 'admin']);
+export const bookingStatus = pgEnum('booking_status', ['confirmed', 'cancelled']);
+export const eventCategory = pgEnum('event_category', [
+  'concert',
+  'conference',
+  'sports',
+  'theatre',
+  'comedy',
+  'festival',
+  'workshop',
+]);
+
+const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+
+/** Application profile for a Supabase Auth user. The FK to auth.users lives in a SQL migration. */
+export const profiles = pgTable('profiles', {
+  id: uuid('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull().unique(),
+  role: userRole('role').notNull().default('customer'),
+  createdAt: timestamptz('created_at').notNull().defaultNow(),
+  updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+});
+
+export const events = pgTable(
+  'events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    eventCode: text('event_code').notNull().unique(),
+    name: text('name').notNull(),
+    venue: text('venue').notNull(),
+    category: eventCategory('category').notNull(),
+    description: text('description').notNull().default(''),
+    eventDate: timestamptz('event_date').notNull(),
+    ticketPrice: numeric('ticket_price', { precision: 10, scale: 2 }).notNull(),
+    totalSeats: integer('total_seats').notNull(),
+    availableSeats: integer('available_seats').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('events_event_date_idx').on(t.eventDate),
+    index('events_category_date_idx').on(t.category, t.eventDate),
+    index('events_ticket_price_idx').on(t.ticketPrice),
+    check('events_code_uppercase', sql`${t.eventCode} = upper(${t.eventCode})`),
+    check('events_price_non_negative', sql`${t.ticketPrice} >= 0`),
+    check('events_total_seats_non_negative', sql`${t.totalSeats} >= 0`),
+    check('events_available_seats_non_negative', sql`${t.availableSeats} >= 0`),
+    check('events_available_within_total', sql`${t.availableSeats} <= ${t.totalSeats}`),
+  ],
+);
+
+export const bookings = pgTable(
+  'bookings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'restrict' }),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => events.id, { onDelete: 'restrict' }),
+    tickets: integer('tickets').notNull(),
+    unitPriceSnapshot: numeric('unit_price_snapshot', { precision: 10, scale: 2 }).notNull(),
+    totalPrice: numeric('total_price', { precision: 16, scale: 2 }).notNull(),
+    status: bookingStatus('status').notNull().default('confirmed'),
+    idempotencyKey: text('idempotency_key'),
+    bookedAt: timestamptz('booked_at').notNull().defaultNow(),
+    cancelledAt: timestamptz('cancelled_at'),
+  },
+  (t) => [
+    index('bookings_user_booked_idx').on(t.userId, t.bookedAt),
+    index('bookings_event_idx').on(t.eventId),
+    uniqueIndex('bookings_user_idempotency_key').on(t.userId, t.idempotencyKey),
+    check('bookings_tickets_positive', sql`${t.tickets} > 0`),
+    check('bookings_unit_price_non_negative', sql`${t.unitPriceSnapshot} >= 0`),
+    check('bookings_total_matches', sql`${t.totalPrice} = ${t.unitPriceSnapshot} * ${t.tickets}`),
+    check(
+      'bookings_cancelled_at_matches_status',
+      sql`(${t.status} = 'cancelled') = (${t.cancelledAt} is not null)`,
+    ),
+  ],
+);
+
+export type ProfileRow = typeof profiles.$inferSelect;
+export type EventRow = typeof events.$inferSelect;
+export type BookingRow = typeof bookings.$inferSelect;

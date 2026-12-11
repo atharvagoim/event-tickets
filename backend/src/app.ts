@@ -1,0 +1,116 @@
+import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import cors from 'cors';
+import express, { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import helmet from 'helmet';
+import type { Logger } from 'pino';
+import { pinoHttp } from 'pino-http';
+import swaggerUi from 'swagger-ui-express';
+import { parse as parseYaml } from 'yaml';
+import type { Database } from './db/client.js';
+import { authenticate, requireAdmin } from './middleware/authenticate.js';
+import { errorHandler, unknownRoute } from './middleware/error-handler.js';
+import type { AuthProvider } from './modules/auth/auth.provider.js';
+import { authRoutes } from './modules/auth/auth.routes.js';
+import { AuthService } from './modules/auth/auth.service.js';
+import type { TokenVerifier } from './modules/auth/token-verifier.js';
+import { bookEventHandler, bookingRoutes } from './modules/bookings/bookings.routes.js';
+import { BookingsService } from './modules/bookings/bookings.service.js';
+import { eventRoutes } from './modules/events/events.routes.js';
+import { EventsService } from './modules/events/events.service.js';
+import { paginationSchema, parse, type Clock } from './shared/validation.js';
+
+export interface AppDependencies {
+  db: Database;
+  authProvider: AuthProvider;
+  tokenVerifier: TokenVerifier;
+  logger: Logger;
+  corsOrigins: string[];
+  trustProxy?: number;
+  clock?: Clock;
+  rateLimits?: { general: number; auth: number };
+}
+
+export const openApiDocument = (): Record<string, unknown> =>
+  parseYaml(readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8'));
+
+const limiter = (limit: number) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { error: { code: 'RATE_LIMITED', message: 'Too many requests. Try again shortly' } },
+  });
+
+export function createApp({
+  db,
+  authProvider,
+  tokenVerifier,
+  logger,
+  corsOrigins,
+  trustProxy = 0,
+  clock = () => new Date(),
+  rateLimits = { general: 600, auth: 20 },
+}: AppDependencies) {
+  const app = express();
+  app.set('trust proxy', trustProxy);
+
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: () => randomUUID(),
+      // Headers and bodies are not serialised, so tokens and passwords never reach the logs.
+      serializers: {
+        req: (req) => ({ id: req.id, method: req.method, path: String(req.url).split('?')[0] }),
+        res: (res) => ({ statusCode: res.statusCode }),
+      },
+    }),
+  );
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: corsOrigins,
+      methods: ['GET', 'POST', 'PUT', 'DELETE'],
+      allowedHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key'],
+      exposedHeaders: ['Idempotent-Replayed'],
+    }),
+  );
+
+  app.get('/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument()));
+
+  app.use(limiter(rateLimits.general));
+  app.use(express.json({ limit: '10kb' }));
+
+  const requireUser = authenticate(tokenVerifier, db);
+  const events = new EventsService(db, clock);
+  const bookings = new BookingsService(db, clock);
+
+  app.use(
+    '/api/auth',
+    authRoutes(new AuthService(authProvider, db), requireUser, limiter(rateLimits.auth)),
+  );
+
+  const eventsRouter = Router();
+  eventsRouter.post('/:id/book', bookEventHandler(bookings));
+  eventsRouter.use(eventRoutes(events));
+  app.use('/api/events', requireUser, eventsRouter);
+  app.use('/api/bookings', requireUser, bookingRoutes(bookings));
+
+  const admin = Router();
+  admin.get('/events', async (req, res) => {
+    res.json(await events.listAll(parse(paginationSchema, req.query)));
+  });
+  admin.get('/bookings', async (req, res) => {
+    res.json(await bookings.listAll(parse(paginationSchema, req.query)));
+  });
+  app.use('/api/admin', requireUser, requireAdmin, admin);
+
+  app.use(unknownRoute);
+  app.use(errorHandler(logger));
+  return app;
+}

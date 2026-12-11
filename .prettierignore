@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+reports
+test-results
+playwright-report
+package-lock.json
+backend/drizzle
+backend/openapi.yaml
+prompts

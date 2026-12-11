@@ -1,0 +1,42 @@
+/**
+ * API server for Playwright: real app and real PostgreSQL, with the local auth stand-in
+ * instead of Supabase. Lives under test/ so it can never ship in a production build.
+ */
+import pg from 'pg';
+import { pino } from 'pino';
+import { seedEvents } from '../../scripts/seed-data.js';
+import { createApp } from '../../src/app.js';
+import { createDatabase } from '../../src/db/client.js';
+import { events } from '../../src/db/schema.js';
+import { createSupabaseTokenVerifier } from '../../src/modules/auth/token-verifier.js';
+import { appUrl, resetDatabase } from './database.js';
+import { LocalAuthProvider, TEST_JWT_SECRET, TEST_SUPABASE_URL } from './local-auth-provider.js';
+
+const url =
+  process.env.E2E_DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/tickets_e2e';
+await resetDatabase(url);
+
+const owner = new pg.Pool({ connectionString: url, max: 4 });
+const authProvider = new LocalAuthProvider(owner);
+
+await authProvider.signUp({
+  name: 'Asha Admin',
+  email: 'admin@example.test',
+  password: 'e2e-admin-pass',
+});
+await owner.query("UPDATE profiles SET role = 'admin' WHERE email = 'admin@example.test'");
+
+const { db } = createDatabase(appUrl(url));
+await db.insert(events).values(seedEvents());
+
+createApp({
+  db,
+  authProvider,
+  tokenVerifier: createSupabaseTokenVerifier({
+    supabaseUrl: TEST_SUPABASE_URL,
+    jwtSecret: TEST_JWT_SECRET,
+  }),
+  logger: pino({ level: 'warn' }),
+  corsOrigins: ['http://localhost:5173'],
+  rateLimits: { general: 100_000, auth: 100_000 },
+}).listen(4000, () => console.log('E2E API on http://localhost:4000'));

@@ -1,0 +1,105 @@
+import type { Database } from '../../db/client.js';
+import type { EventRow } from '../../db/schema.js';
+import {
+  conflict,
+  notFound,
+  PG_FOREIGN_KEY_VIOLATION,
+  PG_UNIQUE_VIOLATION,
+  pgErrorCode,
+  validationError,
+} from '../../shared/errors.js';
+import type { Clock, Pagination } from '../../shared/validation.js';
+import * as repository from './events.repository.js';
+import type { CreateEventInput, SearchQuery, UpdateEventInput } from './events.validators.js';
+
+export function toEventDto(row: EventRow) {
+  const { createdAt: _createdAt, updatedAt: _updatedAt, eventDate, ...rest } = row;
+  return { ...rest, eventDate: eventDate.toISOString() };
+}
+
+const duplicateCode = (code: string) =>
+  conflict('DUPLICATE_EVENT_CODE', `Event code ${code} is already in use`);
+
+const futureDateRequired = () =>
+  validationError([{ field: 'eventDate', message: 'The event date must be in the future' }]);
+
+export class EventsService {
+  constructor(
+    private readonly db: Database,
+    private readonly clock: Clock,
+  ) {}
+
+  async search(query: SearchQuery) {
+    const { rows, total } = await repository.searchUpcoming(this.db, query, this.clock());
+    return { data: rows.map(toEventDto), meta: { page: query.page, limit: query.limit, total } };
+  }
+
+  async listAll(pagination: Pagination) {
+    const { rows, total } = await repository.listAll(this.db, pagination);
+    return { data: rows.map(toEventDto), meta: { ...pagination, total } };
+  }
+
+  async get(id: string) {
+    const row = await repository.findById(this.db, id);
+    if (!row) throw notFound('Event');
+    return toEventDto(row);
+  }
+
+  async create(input: CreateEventInput) {
+    if (input.eventDate <= this.clock()) throw futureDateRequired();
+    if (await repository.findByCode(this.db, input.eventCode)) throw duplicateCode(input.eventCode);
+    const row = await this.guardUniqueCode(input.eventCode, () =>
+      repository.insert(this.db, { ...input, availableSeats: input.totalSeats }),
+    );
+    return toEventDto(row);
+  }
+
+  async update(id: string, input: UpdateEventInput) {
+    const existing = await repository.findById(this.db, id);
+    if (!existing) throw notFound('Event');
+
+    const dateChanged =
+      input.eventDate && input.eventDate.getTime() !== existing.eventDate.getTime();
+    if (dateChanged && input.eventDate! <= this.clock()) throw futureDateRequired();
+
+    if (input.eventCode && input.eventCode !== existing.eventCode) {
+      if (await repository.findByCode(this.db, input.eventCode)) {
+        throw duplicateCode(input.eventCode);
+      }
+    }
+    const row = await this.guardUniqueCode(input.eventCode ?? existing.eventCode, () =>
+      repository.update(this.db, id, input),
+    );
+    if (!row) throw notFound('Event');
+    return toEventDto(row);
+  }
+
+  /** Events with booking history are kept, so booking records never lose their event. */
+  async delete(id: string) {
+    try {
+      if (!(await repository.remove(this.db, id))) throw notFound('Event');
+    } catch (error) {
+      if (pgErrorCode(error) === PG_FOREIGN_KEY_VIOLATION) {
+        throw conflict('EVENT_HAS_BOOKINGS', 'This event has bookings and cannot be deleted');
+      }
+      throw error;
+    }
+  }
+
+  async addSeats(id: string, seats: number) {
+    const row = await repository.addSeats(this.db, id, seats);
+    if (row) return toEventDto(row);
+    if (!(await repository.findById(this.db, id))) throw notFound('Event');
+    throw conflict('SEAT_LIMIT_EXCEEDED', 'That would exceed the maximum seats for one event');
+  }
+
+  /** The pre-check gives a friendly error; this catches the race the constraint stops. */
+  private async guardUniqueCode<T>(code: string, write: () => Promise<T>): Promise<T> {
+    try {
+      return await write();
+    } catch (error) {
+      if (pgErrorCode(error) === PG_UNIQUE_VIOLATION) throw duplicateCode(code);
+      throw error;
+    }
+  }
+}

@@ -1,0 +1,59 @@
+/** Shapes returned by the API. */
+export const CATEGORIES = [
+  'concert',
+  'conference',
+  'sports',
+  'theatre',
+  'comedy',
+  'festival',
+  'workshop',
+] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: 'customer' | 'admin';
+}
+
+export interface Session {
+  accessToken: string;
+  expiresAt: number;
+  user: User;
+}
+
+export interface EventSummary {
+  id: string;
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: Category;
+  eventDate: string;
+}
+
+export interface EventDetails extends EventSummary {
+  description: string;
+  ticketPrice: string;
+  totalSeats: number;
+  availableSeats: number;
+}
+
+export interface Booking {
+  id: string;
+  eventId: string;
+  tickets: number;
+  unitPrice: string;
+  totalPrice: string;
+  status: 'confirmed' | 'cancelled';
+  bookedAt: string;
+  cancelledAt: string | null;
+  cancellable: boolean;
+  event: EventSummary;
+  customer?: { name: string; email: string };
+}
+
+export interface Page<T> {
+  data: T[];
+  meta: { page: number; limit: number; total: number };
+}

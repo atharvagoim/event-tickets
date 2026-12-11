@@ -1,0 +1,46 @@
+import { Link, Route, Routes } from 'react-router';
+import { EmptyState } from './components/states';
+import { RequireAdmin, RequireUser } from './features/auth/guards';
+import { AppLayout } from './layouts/AppLayout';
+import { BookingsOverviewPage } from './pages/admin/BookingsOverviewPage';
+import { EventEditorPage } from './pages/admin/EventEditorPage';
+import { InventoryPage } from './pages/admin/InventoryPage';
+import { LoginPage, RegisterPage } from './pages/AuthPages';
+import { EventDetailPage } from './pages/EventDetailPage';
+import { EventsPage } from './pages/EventsPage';
+import { HomePage } from './pages/HomePage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
+
+function NotFound() {
+  return (
+    <EmptyState title="Page not found">
+      <Link to="/" className="btn-primary">
+        Go home
+      </Link>
+    </EmptyState>
+  );
+}
+
+export function App() {
+  return (
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route index element={<HomePage />} />
+        <Route path="login" element={<LoginPage />} />
+        <Route path="register" element={<RegisterPage />} />
+        <Route element={<RequireUser />}>
+          <Route path="events" element={<EventsPage />} />
+          <Route path="events/:id" element={<EventDetailPage />} />
+          <Route path="bookings" element={<MyBookingsPage />} />
+          <Route element={<RequireAdmin />}>
+            <Route path="admin" element={<InventoryPage />} />
+            <Route path="admin/bookings" element={<BookingsOverviewPage />} />
+            <Route path="admin/events/new" element={<EventEditorPage />} />
+            <Route path="admin/events/:id/edit" element={<EventEditorPage />} />
+          </Route>
+        </Route>
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}

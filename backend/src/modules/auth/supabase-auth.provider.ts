@@ -1,0 +1,66 @@
+import { createClient, type AuthError, type SupabaseClient } from '@supabase/supabase-js';
+import { AppError, conflict, unauthorized } from '../../shared/errors.js';
+import type { AuthProvider, Credentials, Session } from './auth.provider.js';
+
+type SupabaseSession = { access_token: string; expires_at?: number; user: { id: string } };
+
+export const emailTaken = () =>
+  conflict('EMAIL_TAKEN', 'An account with this email already exists');
+export const invalidCredentials = () =>
+  unauthorized('INVALID_CREDENTIALS', 'Invalid email or password');
+
+const toSession = (session: SupabaseSession): Session => ({
+  userId: session.user.id,
+  accessToken: session.access_token,
+  expiresAt: session.expires_at ?? Math.floor(Date.now() / 1000) + 3600,
+});
+
+function translate(error: AuthError): AppError {
+  if (error.code === 'user_already_exists' || error.code === 'email_exists') return emailTaken();
+  if (error.code === 'invalid_credentials') return invalidCredentials();
+  if (error.code === 'email_not_confirmed') {
+    return unauthorized('EMAIL_NOT_CONFIRMED', 'Confirm your email address before signing in');
+  }
+  if (error.code === 'weak_password') {
+    return new AppError(400, 'WEAK_PASSWORD', 'Choose a stronger password');
+  }
+  if (error.status === 429) {
+    return new AppError(429, 'RATE_LIMITED', 'Too many attempts. Try again shortly');
+  }
+  return new AppError(502, 'AUTH_PROVIDER_ERROR', 'The authentication service is unavailable');
+}
+
+/** Uses only the publishable (anon) key; the service-role key is never needed. */
+export class SupabaseAuthProvider implements AuthProvider {
+  constructor(private readonly createAuthClient: () => SupabaseClient) {}
+
+  static fromConfig(url: string, publishableKey: string): SupabaseAuthProvider {
+    // A fresh stateless client per call, so one user's session can never leak into another's.
+    return new SupabaseAuthProvider(() =>
+      createClient(url, publishableKey, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      }),
+    );
+  }
+
+  async signUp({ name, email, password }: Credentials & { name: string }) {
+    const { data, error } = await this.createAuthClient().auth.signUp({
+      email,
+      password,
+      options: { data: { name } },
+    });
+    if (error) throw translate(error);
+    // With email confirmation on, Supabase hides duplicates behind a user with no identities.
+    if (data.user && data.user.identities?.length === 0) throw emailTaken();
+    return { session: data.session ? toSession(data.session) : null };
+  }
+
+  async signIn({ email, password }: Credentials) {
+    const { data, error } = await this.createAuthClient().auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (error) throw translate(error);
+    return toSession(data.session);
+  }
+}
