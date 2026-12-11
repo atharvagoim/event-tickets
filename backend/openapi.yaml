@@ -699,6 +699,38 @@ paths:
         '429': { description: Too many AI requests }
         '502': { description: The AI returned an unusable response }
         '503': { description: AI not configured or temporarily unavailable }
+  /api/support/ask:
+    post:
+      tags:
+      - Support
+      summary: Ask the AI support assistant about your bookings and the booking policies
+      description: Answers only from the caller's own bookings and the published policies. It cannot change anything. Needs GROQ_API_KEY on the server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, minLength: 2, maxLength: 500 }
+      responses:
+        '200':
+          description: The answer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      answer: { type: string, maxLength: 1500 }
+        '400': { description: Invalid input }
+        '401': { description: Missing, invalid or expired token }
+        '429': { description: Too many AI requests }
+        '502': { description: The AI returned an unusable response }
+        '503': { description: AI not configured or temporarily unavailable }
   /api/admin/bookings:
     get:
       tags:
