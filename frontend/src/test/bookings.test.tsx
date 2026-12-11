@@ -34,6 +34,17 @@ describe('booking flow', () => {
     expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeDisabled();
   });
 
+  it('does not allow more than 10 tickets in one booking', async () => {
+    signIn();
+    mockApi({ 'GET /api/events/e1': { body: { data: anEvent({ availableSeats: 40 }) } } });
+    const user = renderApp('/events/e1');
+    const input = await screen.findByLabelText('Number of tickets');
+    await user.clear(input);
+    await user.type(input, '11');
+    expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeDisabled();
+    expect(screen.getByText('Choose a whole number from 1 to 10.')).toBeInTheDocument();
+  });
+
   it('reuses the idempotency key when the same order is retried', async () => {
     signIn();
     let attempts = 0;

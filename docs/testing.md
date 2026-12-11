@@ -49,3 +49,8 @@ for, for example:
 ```
 Co-authored-by: Claude <AI@users.noreply.github.com>
 ```
+
+### Built this way so far
+
+The 10-ticket booking limit (API and booking form) was added test-first with AI assistance, in
+`test:`, `feat:` and `refactor:` commits. The code before it was not developed this way.
