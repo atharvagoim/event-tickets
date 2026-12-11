@@ -33,6 +33,9 @@ export function AppLayout() {
                 <NavLink to="/events" className={link}>
                   Events
                 </NavLink>
+                <NavLink to="/recommendations" className={link}>
+                  For you
+                </NavLink>
                 <NavLink to="/bookings" className={link}>
                   My bookings
                 </NavLink>

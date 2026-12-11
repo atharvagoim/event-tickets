@@ -33,6 +33,12 @@ export interface InsightsAnswer {
   insight: { summary: string; highlights: string[]; concerns: string[] };
 }
 
+export interface Recommendations {
+  recommendations: { event: EventDetails; reason: string }[];
+  basedOn: { categories: { category: string; bookings: number }[]; averagePrice: string | null };
+  message?: string;
+}
+
 export interface EventDraft {
   description: string;
   highlights: string[];
@@ -91,6 +97,8 @@ export const api = {
         body: { query },
       }),
     ),
+  recommendEvents: (body: { budget?: number; notes?: string }) =>
+    unwrap(request<Data<Recommendations>>('/api/recommendations', { method: 'POST', body })),
   generateInsights: (days: number) =>
     unwrap(
       request<Data<InsightsAnswer>>('/api/admin/ai/insights', { method: 'POST', body: { days } }),

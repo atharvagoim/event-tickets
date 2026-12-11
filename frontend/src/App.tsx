@@ -12,6 +12,7 @@ import { EventDetailPage } from './pages/EventDetailPage';
 import { EventsPage } from './pages/EventsPage';
 import { HomePage } from './pages/HomePage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
+import { RecommendationsPage } from './pages/RecommendationsPage';
 import { SupportPage } from './pages/SupportPage';
 
 function NotFound() {
@@ -35,6 +36,7 @@ export function App() {
           <Route path="events" element={<EventsPage />} />
           <Route path="events/:id" element={<EventDetailPage />} />
           <Route path="bookings" element={<MyBookingsPage />} />
+          <Route path="recommendations" element={<RecommendationsPage />} />
           <Route path="support" element={<SupportPage />} />
           <Route element={<RequireAdmin />}>
             <Route path="admin" element={<InventoryPage />} />
