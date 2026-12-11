@@ -10,6 +10,7 @@ import { EventDetailPage } from './pages/EventDetailPage';
 import { EventsPage } from './pages/EventsPage';
 import { HomePage } from './pages/HomePage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
+import { SupportPage } from './pages/SupportPage';
 
 function NotFound() {
   return (
@@ -32,6 +33,7 @@ export function App() {
           <Route path="events" element={<EventsPage />} />
           <Route path="events/:id" element={<EventDetailPage />} />
           <Route path="bookings" element={<MyBookingsPage />} />
+          <Route path="support" element={<SupportPage />} />
           <Route element={<RequireAdmin />}>
             <Route path="admin" element={<InventoryPage />} />
             <Route path="admin/bookings" element={<BookingsOverviewPage />} />

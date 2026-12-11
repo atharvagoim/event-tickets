@@ -36,6 +36,9 @@ export function AppLayout() {
                 <NavLink to="/bookings" className={link}>
                   My bookings
                 </NavLink>
+                <NavLink to="/support" className={link}>
+                  Help
+                </NavLink>
                 {session.user.role === 'admin' && (
                   <NavLink to="/admin" className={link}>
                     Admin
