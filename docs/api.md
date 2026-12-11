@@ -25,7 +25,8 @@ Full contract: [`backend/openapi.yaml`](../backend/openapi.yaml), served at
 
 These need `GROQ_API_KEY` on the server; without it they answer 503 `AI_NOT_CONFIGURED`. They share
 a stricter rate limit (20 requests per 15 minutes per IP by default). Other errors: 400 invalid
-input, 422 (analytics only) question outside the supported reports, 502 unusable model output,
+input, 422 (analytics only) question outside the supported reports, 502 unusable model output
+or `AI_MISCONFIGURED` (the Groq key or model is rejected; the server logs the reason),
 503 model unavailable.
 
 | Method and path                     | Who   | Notes                                                                             |
