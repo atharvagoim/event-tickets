@@ -64,13 +64,16 @@ export class EventContentService {
   }
 }
 
+/** Angle brackets are removed so details can never open or close the <event> fence. */
+const plain = (value: string) => value.replace(/[<>]/g, ' ');
+
 function describe({ name, venue, category, eventDate, notes }: EventDetails): string {
   const lines = [
-    `Name: ${name}`,
-    `Venue: ${venue}`,
+    `Name: ${plain(name)}`,
+    `Venue: ${plain(venue)}`,
     `Category: ${category}`,
     `Date: ${eventDate.toISOString()}`,
-    ...(notes ? [`Notes: ${notes}`] : []),
+    ...(notes ? [`Notes: ${plain(notes)}`] : []),
   ];
   return `<event>\n${lines.join('\n')}\n</event>`;
 }
