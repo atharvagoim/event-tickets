@@ -17,3 +17,7 @@ export const interpretSearchSchema = z.object({
 export const supportSchema = z.object({
   question: z.string().trim().min(2).max(500),
 });
+
+export const analyticsSchema = z.object({
+  question: z.string().trim().min(2).max(300),
+});
