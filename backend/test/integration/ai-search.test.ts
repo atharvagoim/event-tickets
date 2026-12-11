@@ -12,7 +12,6 @@ const limited = createHarness({ llm, rateLimits: { general: 100_000, auth: 100_0
 const reply = (filters: object) => complete.mockResolvedValue(JSON.stringify(filters));
 const ask = (user: { auth: Record<string, string> }, body: object = { query: 'cheap comedy' }) =>
   h.api().post(path).set(user.auth).send(body);
-h.api().post(path).set(user.auth).send({ query });
 
 beforeEach(async () => {
   complete.mockReset();
