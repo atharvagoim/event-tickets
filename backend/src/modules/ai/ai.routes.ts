@@ -7,10 +7,12 @@ import {
   eventContentSchema,
   insightsSchema,
   interpretSearchSchema,
+  recommendationsSchema,
   supportSchema,
 } from './ai.validators.js';
 import type { AnalyticsService } from './analytics.service.js';
 import type { InsightsService } from './insights.service.js';
+import type { RecommendationsService } from './recommendations.service.js';
 import type { SupportService } from './support.service.js';
 import type { SearchInterpreterService } from './search-interpreter.service.js';
 import type { EventContentService } from './event-content.service.js';
@@ -81,6 +83,21 @@ export function supportAskHandler(
       if (!support) throw notConfigured();
       const { question } = parse(supportSchema, req.body);
       res.json({ data: await support.ask(currentUser(req).id, question) });
+    },
+  ];
+}
+
+/** POST /api/recommendations. Picks come from real, bookable events the caller has not booked. */
+export function recommendHandler(
+  service: RecommendationsService | undefined,
+  limiter: RequestHandler,
+): RequestHandler[] {
+  return [
+    limiter,
+    async (req, res) => {
+      if (!service) throw notConfigured();
+      const preferences = parse(recommendationsSchema, req.body);
+      res.json({ data: await service.recommend(currentUser(req).id, preferences) });
     },
   ];
 }
