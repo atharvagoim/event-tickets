@@ -42,7 +42,7 @@ describe('loadEnv: Groq', () => {
   it('reads the key and defaults the model', () => {
     const env = loadEnv({ ...valid, GROQ_API_KEY: 'gsk_test_key' });
     expect(env.GROQ_API_KEY).toBe('gsk_test_key');
-    expect(env.GROQ_MODEL).toBe('llama-3.3-70b-versatile');
+    expect(env.GROQ_MODEL).toBe('qwen/qwen3.8-27b');
   });
 
   it('does not echo the key in validation errors', () => {

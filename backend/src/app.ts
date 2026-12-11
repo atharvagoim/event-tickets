@@ -12,8 +12,9 @@ import type { Database } from './db/client.js';
 import { authenticate, requireAdmin } from './middleware/authenticate.js';
 import { errorHandler, unknownRoute } from './middleware/error-handler.js';
 import type { AuthProvider } from './modules/auth/auth.provider.js';
-import { aiRoutes } from './modules/ai/ai.routes.js';
+import { aiRoutes, interpretSearchHandler } from './modules/ai/ai.routes.js';
 import { EventContentService } from './modules/ai/event-content.service.js';
+import { SearchInterpreterService } from './modules/ai/search-interpreter.service.js';
 import type { LlmProvider } from './modules/ai/llm.provider.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { AuthService } from './modules/auth/auth.service.js';
@@ -102,6 +103,13 @@ export function createApp({
   );
 
   const eventsRouter = Router();
+  eventsRouter.post(
+    '/interpret-search',
+    ...interpretSearchHandler(
+      llm && new SearchInterpreterService(llm, clock),
+      limiter(rateLimits.ai ?? 20),
+    ),
+  );
   eventsRouter.post('/:id/book', bookEventHandler(bookings));
   eventsRouter.use(eventRoutes(events));
   app.use('/api/events', requireUser, eventsRouter);

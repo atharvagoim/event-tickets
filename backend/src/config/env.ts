@@ -22,7 +22,7 @@ const envSchema = z.object({
     .refine((origins) => !origins.includes('*'), 'Wildcard CORS origins are not allowed'),
   /** Optional: without a key the AI features are switched off. Server-side only. */
   GROQ_API_KEY: z.string().min(1).optional(),
-  GROQ_MODEL: z.string().min(1).default('llama-3.3-70b-versatile'),
+  GROQ_MODEL: z.string().min(1).default('qwen/qwen3.8-27b'),
   GROQ_TIMEOUT_MS: z.coerce.number().int().positive().max(60_000).default(15_000),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'silent']).default('info'),
