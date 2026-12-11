@@ -13,6 +13,8 @@ import { authenticate, requireAdmin } from './middleware/authenticate.js';
 import { errorHandler, unknownRoute } from './middleware/error-handler.js';
 import type { AuthProvider } from './modules/auth/auth.provider.js';
 import { aiRoutes, interpretSearchHandler, supportAskHandler } from './modules/ai/ai.routes.js';
+import { AnalyticsInterpreterService } from './modules/ai/analytics.interpreter.js';
+import { AnalyticsService } from './modules/ai/analytics.service.js';
 import { EventContentService } from './modules/ai/event-content.service.js';
 import { SearchInterpreterService } from './modules/ai/search-interpreter.service.js';
 import { SupportService } from './modules/ai/support.service.js';
@@ -130,7 +132,17 @@ export function createApp({
   admin.get('/bookings', async (req, res) => {
     res.json(await bookings.listAll(parse(paginationSchema, req.query)));
   });
-  admin.use('/ai', aiRoutes(llm && new EventContentService(llm), limiter(rateLimits.ai ?? 20)));
+  admin.use(
+    '/ai',
+    aiRoutes(
+      {
+        content: llm && new EventContentService(llm),
+        analytics:
+          llm && new AnalyticsService(new AnalyticsInterpreterService(llm, clock), db, clock),
+      },
+      limiter(rateLimits.ai ?? 20),
+    ),
+  );
   app.use('/api/admin', requireUser, requireAdmin, admin);
 
   app.use(unknownRoute);

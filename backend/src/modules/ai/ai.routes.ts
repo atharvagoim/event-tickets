@@ -2,20 +2,36 @@ import { Router, type RequestHandler } from 'express';
 import { AppError } from '../../shared/errors.js';
 import { parse } from '../../shared/validation.js';
 import { currentUser } from '../../middleware/authenticate.js';
-import { eventContentSchema, interpretSearchSchema, supportSchema } from './ai.validators.js';
+import {
+  analyticsSchema,
+  eventContentSchema,
+  interpretSearchSchema,
+  supportSchema,
+} from './ai.validators.js';
+import type { AnalyticsService } from './analytics.service.js';
 import type { SupportService } from './support.service.js';
 import type { SearchInterpreterService } from './search-interpreter.service.js';
 import type { EventContentService } from './event-content.service.js';
 
 /** Mounted behind `requireUser` and `requireAdmin`. `content` is absent when AI is not configured. */
-export function aiRoutes(content: EventContentService | undefined, limiter: RequestHandler) {
+export function aiRoutes(
+  services: { content?: EventContentService; analytics?: AnalyticsService },
+  limiter: RequestHandler,
+) {
   const router = Router();
 
   router.post('/event-content', limiter, async (req, res) => {
+    const { content } = services;
     if (!content) {
       throw notConfigured();
     }
     res.json({ data: await content.generate(parse(eventContentSchema, req.body)) });
+  });
+
+  router.post('/analytics', limiter, async (req, res) => {
+    if (!services.analytics) throw notConfigured();
+    const { question } = parse(analyticsSchema, req.body);
+    res.json({ data: await services.analytics.ask(question) });
   });
 
   return router;

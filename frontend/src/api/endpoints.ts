@@ -4,6 +4,13 @@ import { request } from './client';
 export type EventPayload = Omit<EventDetails, 'id' | 'totalSeats' | 'availableSeats'>;
 type Data<T> = { data: T };
 
+export interface AnalyticsAnswer {
+  title: string;
+  query: { intent: string; from?: string; to?: string; limit?: number };
+  columns: { key: string; label: string }[];
+  rows: Record<string, string | number>[];
+}
+
 export interface EventDraft {
   description: string;
   highlights: string[];
@@ -60,6 +67,13 @@ export const api = {
       request<Data<{ filters: Partial<Record<string, string>> }>>('/api/events/interpret-search', {
         method: 'POST',
         body: { query },
+      }),
+    ),
+  askAnalytics: (question: string) =>
+    unwrap(
+      request<Data<AnalyticsAnswer>>('/api/admin/ai/analytics', {
+        method: 'POST',
+        body: { question },
       }),
     ),
   askSupport: (question: string) =>
