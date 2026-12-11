@@ -21,6 +21,22 @@ Full contract: [`backend/openapi.yaml`](../backend/openapi.yaml), served at
 | `GET /api/admin/events`          | Admin         | Includes past events                                              |
 | `GET /api/admin/bookings`        | Admin         |                                                                   |
 
+### AI endpoints
+
+These need `GROQ_API_KEY` on the server; without it they answer 503 `AI_NOT_CONFIGURED`. They share
+a stricter rate limit (20 requests per 15 minutes per IP by default). Other errors: 400 invalid
+input, 422 (analytics only) question outside the supported reports, 502 unusable model output,
+503 model unavailable.
+
+| Method and path                     | Who   | Notes                                                                             |
+| ----------------------------------- | ----- | --------------------------------------------------------------------------------- |
+| `POST /api/events/interpret-search` | User  | `{ query }`. Returns search filters only; the browser then runs the normal search |
+| `POST /api/recommendations`         | User  | Optional `{ budget, notes }`. Picks only from real, bookable events               |
+| `POST /api/support/ask`             | User  | `{ question }`. Answers from the caller's own bookings and the policies           |
+| `POST /api/admin/ai/event-content`  | Admin | `{ name, venue, category, eventDate, notes? }`. Nothing is saved                  |
+| `POST /api/admin/ai/analytics`      | Admin | `{ question }`. The AI picks a predefined report; figures come from SQL           |
+| `POST /api/admin/ai/insights`       | Admin | Optional `{ days: 7 \| 30 \| 90 }`. AI summary of computed figures                |
+
 Authenticated calls send `Authorization: Bearer <accessToken>`. Success replies are
 `{ "data": ... }`, with `meta` on paged lists. Errors are
 `{ "error": { "code", "message", "details" } }` with status 400, 401, 403, 404, 409, 413, 429,
