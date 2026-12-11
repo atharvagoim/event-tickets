@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { eventCategory } from '../../db/schema.js';
+import type { eventCategory } from '../../db/schema.js';
 import { AppError } from '../../shared/errors.js';
 import type { LlmProvider } from './llm.provider.js';
 
