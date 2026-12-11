@@ -9,3 +9,7 @@ export const eventContentSchema = z.object({
   eventDate: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
   notes: z.string().trim().max(500).optional(),
 });
+
+export const interpretSearchSchema = z.object({
+  query: z.string().trim().min(2).max(300),
+});
