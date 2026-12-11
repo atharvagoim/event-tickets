@@ -776,6 +776,44 @@ paths:
         '429': { description: Too many AI requests }
         '502': { description: The AI returned an unusable response }
         '503': { description: AI not configured or temporarily unavailable }
+  /api/admin/ai/insights:
+    post:
+      tags:
+      - Admin
+      summary: AI summary of bookings, sales, cancellations and occupancy (admin)
+      description: Figures are computed by fixed database queries for the period and the equal period before it; the AI only summarises them. Event names and aggregate figures are sent to the AI, never customer details. Needs GROQ_API_KEY on the server.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                days: { type: integer, enum: [7, 30, 90], default: 30 }
+      responses:
+        '200':
+          description: Summary and the figures it was based on
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      period: { type: object }
+                      figures: { type: object }
+                      insight:
+                        type: object
+                        properties:
+                          summary: { type: string }
+                          highlights: { type: array, items: { type: string } }
+                          concerns: { type: array, items: { type: string } }
+        '400': { description: Invalid period }
+        '401': { description: Missing, invalid or expired token }
+        '403': { description: Administrator access required }
+        '429': { description: Too many AI requests }
+        '502': { description: The AI returned an unusable response }
+        '503': { description: AI not configured or temporarily unavailable }
   /api/admin/bookings:
     get:
       tags:
