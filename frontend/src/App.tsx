@@ -2,6 +2,7 @@ import { Link, Route, Routes } from 'react-router';
 import { EmptyState } from './components/states';
 import { RequireAdmin, RequireUser } from './features/auth/guards';
 import { AppLayout } from './layouts/AppLayout';
+import { AnalyticsPage } from './pages/admin/AnalyticsPage';
 import { BookingsOverviewPage } from './pages/admin/BookingsOverviewPage';
 import { EventEditorPage } from './pages/admin/EventEditorPage';
 import { InventoryPage } from './pages/admin/InventoryPage';
@@ -36,6 +37,7 @@ export function App() {
           <Route path="support" element={<SupportPage />} />
           <Route element={<RequireAdmin />}>
             <Route path="admin" element={<InventoryPage />} />
+            <Route path="admin/analytics" element={<AnalyticsPage />} />
             <Route path="admin/bookings" element={<BookingsOverviewPage />} />
             <Route path="admin/events/new" element={<EventEditorPage />} />
             <Route path="admin/events/:id/edit" element={<EventEditorPage />} />
