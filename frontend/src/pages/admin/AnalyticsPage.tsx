@@ -5,7 +5,9 @@ import { Field } from '../../components/Field';
 import { Notice } from '../../components/states';
 import { AdminNav } from './AdminNav';
 
-function describeRange({ from, to }: { from?: string; to?: string }) {
+/** Which period the report covered. Occupancy looks at upcoming events, so it has no range. */
+function describePeriod({ intent, from, to }: AnalyticsAnswer['query']) {
+  if (intent === 'occupancy_by_event') return 'upcoming events';
   if (from && to) return `${from} to ${to}`;
   if (from) return `from ${from} onwards`;
   if (to) return `up to ${to}`;
@@ -13,14 +15,10 @@ function describeRange({ from, to }: { from?: string; to?: string }) {
 }
 
 function Answer({ answer }: { answer: AnalyticsAnswer }) {
-  const range =
-    'intent' in answer.query && answer.query.intent === 'occupancy_by_event'
-      ? 'upcoming events'
-      : describeRange(answer.query);
   return (
     <section aria-label="Answer" className="mt-6 space-y-3">
       <p className="text-muted text-sm">
-        Report used: {answer.title}, {range}
+        Report used: {answer.title}, {describePeriod(answer.query)}
       </p>
       {answer.rows.length === 0 ? (
         <Notice tone="success">No data for that question and period.</Notice>
