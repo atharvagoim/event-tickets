@@ -699,6 +699,45 @@ paths:
         '429': { description: Too many AI requests }
         '502': { description: The AI returned an unusable response }
         '503': { description: AI not configured or temporarily unavailable }
+  /api/recommendations:
+    post:
+      tags:
+      - Events
+      summary: AI event recommendations for the signed-in customer
+      description: The server lists real upcoming events with seats left that the caller has not booked; the AI only picks from that list and explains why. Booking history is sent as categories and an average price, never names or ids. Needs GROQ_API_KEY on the server.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                budget: { type: number, exclusiveMinimum: 0, maximum: 1000000, description: Maximum ticket price in rupees }
+                notes: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: Up to five recommendations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      recommendations:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            event: { $ref: '#/components/schemas/Event' }
+                            reason: { type: string }
+                      basedOn: { type: object }
+                      message: { type: string }
+        '400': { description: Invalid input }
+        '401': { description: Missing, invalid or expired token }
+        '429': { description: Too many AI requests }
+        '502': { description: The AI returned an unusable response }
+        '503': { description: AI not configured or temporarily unavailable }
   /api/support/ask:
     post:
       tags:
