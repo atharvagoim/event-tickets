@@ -24,6 +24,7 @@ const app = createApp({
         apiKey: env.GROQ_API_KEY,
         model: env.GROQ_MODEL,
         timeoutMs: env.GROQ_TIMEOUT_MS,
+        onProblem: (problem) => logger.warn(problem, 'Groq request failed'),
       })
     : undefined,
   authProvider: SupabaseAuthProvider.fromConfig(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY),

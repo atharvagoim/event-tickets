@@ -42,11 +42,78 @@ describe('GroqProvider', () => {
   it.each([
     [429, 503, 'AI_UNAVAILABLE'],
     [500, 503, 'AI_UNAVAILABLE'],
-    [401, 502, 'AI_PROVIDER_ERROR'],
     [400, 502, 'AI_PROVIDER_ERROR'],
+    [422, 502, 'AI_PROVIDER_ERROR'],
   ])('maps a Groq %i response to %i %s', async (groqStatus, status, code) => {
     const provider = new GroqProvider(config, reply({ error: { message: 'x' } }, groqStatus));
     await expect(provider.complete({ messages })).rejects.toMatchObject({ status, code });
+  });
+
+  it.each([401, 403, 404])(
+    'tells the caller the AI is set up wrongly when Groq answers %i (bad key or model)',
+    async (groqStatus) => {
+      const provider = new GroqProvider(config, reply({ error: { message: 'x' } }, groqStatus));
+      const error = await provider.complete({ messages }).catch((e: Error) => e);
+      expect(error).toMatchObject({ status: 502, code: 'AI_MISCONFIGURED' });
+      expect((error as Error).message).toMatch(/not set up correctly/i);
+      expect((error as Error).message).not.toContain('gsk_test_key');
+    },
+  );
+
+  describe('reporting problems to the operator', () => {
+    const problems = () => {
+      const seen: unknown[] = [];
+      return { seen, onProblem: (problem: unknown) => void seen.push(problem) };
+    };
+
+    it('reports the HTTP status and Groq’s error code when Groq rejects the request', async () => {
+      const { seen, onProblem } = problems();
+      const body = {
+        error: { code: 'model_not_found', message: 'The model `secret-name` does not exist' },
+      };
+      const provider = new GroqProvider({ ...config, onProblem }, reply(body, 404));
+      await provider.complete({ messages }).catch(() => undefined);
+      expect(seen).toEqual([{ status: 404, reason: 'model_not_found' }]);
+    });
+
+    it('falls back to a generic reason when Groq gives no error code', async () => {
+      const { seen, onProblem } = problems();
+      const provider = new GroqProvider({ ...config, onProblem }, reply({}, 500));
+      await provider.complete({ messages }).catch(() => undefined);
+      expect(seen).toEqual([{ status: 500, reason: 'http_error' }]);
+    });
+
+    it('reports network failures, timeouts and unusable replies', async () => {
+      const { seen, onProblem } = problems();
+      const down = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('fetch failed'));
+      await new GroqProvider({ ...config, onProblem }, down).complete({ messages }).catch(() => 0);
+      await new GroqProvider({ ...config, onProblem }, reply({ choices: [] }))
+        .complete({ messages })
+        .catch(() => 0);
+      expect(seen).toEqual([{ reason: 'network' }, { reason: 'empty_completion' }]);
+    });
+
+    it('never passes on the key, the prompt or Groq’s message text', async () => {
+      const { seen, onProblem } = problems();
+      const body = { error: { code: 'invalid_api_key', message: 'Invalid key gsk_test_key' } };
+      const provider = new GroqProvider({ ...config, onProblem }, reply(body, 401));
+      await provider.complete({ messages }).catch(() => undefined);
+      expect(seen).toHaveLength(1);
+      const text = JSON.stringify(seen);
+      expect(text).not.toContain('gsk_test_key');
+      expect(text).not.toContain('Invalid key');
+      expect(text).not.toContain('jazz');
+    });
+
+    it('does not let a failing reporter change the outcome', async () => {
+      const onProblem = () => {
+        throw new Error('logger down');
+      };
+      const provider = new GroqProvider({ ...config, onProblem }, reply({}, 401));
+      await expect(provider.complete({ messages })).rejects.toMatchObject({
+        code: 'AI_MISCONFIGURED',
+      });
+    });
   });
 
   it('reports an unreachable service as unavailable', async () => {
