@@ -8,6 +8,7 @@ import { useSession } from '../features/auth/useSession';
 import { BookingForm } from '../features/bookings/BookingForm';
 import { Availability } from '../features/events/Availability';
 import { EventArt } from '../features/events/EventArt';
+import { HeroSearch } from '../features/home/HeroSearch';
 import { EventGrid } from '../features/events/EventGrid';
 import { capitalise, formatDate, formatMoney, hasStarted } from '../lib/format';
 import { CATEGORIES } from '../lib/types';
@@ -23,7 +24,8 @@ function Welcome() {
           Concerts, conferences, theatre and match days. Sign in to see what’s on and reserve your
           seats.
         </p>
-        <div className="mt-8 flex flex-wrap gap-3">
+        <HeroSearch className="mt-8" />
+        <div className="mt-6 flex flex-wrap gap-3">
           <Link to="/register" className="btn-primary">
             Create an account
           </Link>
@@ -103,6 +105,7 @@ function Discover() {
         />
       </section>
 
+      <HeroSearch className="panel mt-6 p-5" />
       <nav aria-label="Categories" className="my-8 flex gap-2 overflow-x-auto pb-1">
         {CATEGORIES.map((category) => (
           <Link key={category} to={`/events?category=${category}`} className="btn-secondary">
