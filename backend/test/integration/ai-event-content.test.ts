@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CompletionRequest, LlmProvider } from '../../src/modules/ai/llm.provider.js';
+import { AppError } from '../../src/shared/errors.js';
 import { createHarness } from '../support/harness.js';
 
 const content = {
@@ -91,9 +92,7 @@ describe('POST /api/admin/ai/event-content', () => {
   });
 
   it('passes an unavailable AI service on as 503', async () => {
-    complete.mockRejectedValue(
-      Object.assign(new Error('down'), { status: 503, code: 'AI_UNAVAILABLE' }),
-    );
+    complete.mockRejectedValue(new AppError(503, 'AI_UNAVAILABLE', 'down'));
     const admin = await h.createUser('admin');
     const res = await h.api().post(path).set(admin.auth).send(details);
     expect(res.status).toBe(503);
