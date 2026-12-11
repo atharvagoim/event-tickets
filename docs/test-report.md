@@ -1,29 +1,38 @@
 # Test report
 
-Run on 11 December 2026 from a fresh extraction of the project (`npm ci`), in a Linux sandbox with
-Node 22 and PostgreSQL 16. Supabase was **not** involved; see [testing.md](testing.md) for the
-stand-ins.
+Run on 12 December 2026 in the project working tree (Windows 11, Node 26, PostgreSQL 16 in Docker,
+Playwright Chromium). Supabase and Groq were **not** involved in the automated tests; see
+[testing.md](testing.md) for the stand-ins. This replaces the earlier report from the initial
+generation, whose figures are no longer current.
 
-| Check                          | Command                 | Result                                                       |
-| ------------------------------ | ----------------------- | ------------------------------------------------------------ |
-| Formatting                     | `npm run format:check`  | Pass                                                         |
-| Lint                           | `npm run lint`          | Pass                                                         |
-| Type check                     | `npm run typecheck`     | Pass                                                         |
-| Backend unit and API tests     | `npm run test:coverage` | 124 passed, 0 failed (10 files)                              |
-| Frontend component tests       | `npm run test:coverage` | 25 passed, 0 failed (5 files)                                |
-| End-to-end journeys (Chromium) | `npm run test:e2e`      | 3 passed, 0 failed                                           |
-| Production build               | `npm run build`         | Pass                                                         |
-| Production dependency audit    | `npm run audit`         | 0 vulnerabilities                                            |
-| Full dependency audit          | `npm audit`             | 4 moderate, development only (`drizzle-kit` → old `esbuild`) |
+| Check                          | Command                 | Result                          |
+| ------------------------------ | ----------------------- | ------------------------------- |
+| Formatting                     | `npm run format:check`  | Pass                            |
+| Lint                           | `npm run lint`          | Pass                            |
+| Type check                     | `npm run typecheck`     | Pass                            |
+| Backend unit and API tests     | `npm run test:coverage` | 339 passed, 0 failed (25 files) |
+| Frontend component tests       | `npm run test:coverage` | 68 passed, 0 failed (11 files)  |
+| End-to-end journeys (Chromium) | `npm run test:e2e`      | 3 passed, 0 failed              |
+| Production build               | `npm run build`         | Pass                            |
+| Production dependency audit    | `npm run audit`         | 0 vulnerabilities               |
 
 ## Coverage
 
 |          | Statements | Branches | Functions | Lines  |
 | -------- | ---------- | -------- | --------- | ------ |
-| Backend  | 94.18%     | 84.81%   | 96.26%    | 97.01% |
-| Frontend | 87.73%     | 84.42%   | 83.22%    | 89.32% |
+| Backend  | 96.59%     | 90.30%   | 97.23%    | 98.23% |
+| Frontend | 89.81%     | 86.61%   | 86.86%    | 91.82% |
+
+## Known limitations
+
+- The frontend suite is timing-sensitive: a few typing-heavy tests failed intermittently when every
+  file ran in parallel on a busy machine. Timeouts were raised (`d5188cb`); under deliberately
+  extreme load one failure in five runs was still seen.
+- Not run: a clean-checkout run of the latest commits, GitHub Actions, a live Supabase project, and
+  automated tests against the real Groq API (use `npm run ai:check`).
+- See [tdd-progress.md](tdd-progress.md) for which tests were written first and which were not.
 
 ## Checks on the tests themselves
 
-With the event row lock removed from the code, the "never oversells" test failed, then passed once
-the lock was restored. So that test detects the race it is meant to detect.
+From the initial generation and not repeated since: with the event row lock removed from the code,
+the "never oversells" test failed, then passed once the lock was restored.

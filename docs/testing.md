@@ -52,5 +52,20 @@ Co-authored-by: Claude <AI@users.noreply.github.com>
 
 ### Built this way so far
 
-The 10-ticket booking limit (API and booking form) was added test-first with AI assistance, in
-`test:`, `feat:` and `refactor:` commits. The code before it was not developed this way.
+The 10-ticket booking limit, the Groq integration and the six AI features were added test-first
+with AI assistance, in `test:`, `feat:` and `refactor:` commits. The original application and some
+later regression tests were not. [tdd-progress.md](tdd-progress.md) lists each cycle with its commit
+hashes and says plainly which tests were written after the code.
+
+## Testing the AI features
+
+- Backend tests give the app a **fake `LlmProvider`**, so no network call and no key is needed. They
+  check what is sent to the model (no customer details, fenced untrusted text), what comes back
+  (validated, bad output becomes a 502) and the HTTP behaviour against real PostgreSQL.
+- `GroqProvider` itself is tested with a fake `fetch`: request shape, error mapping, timeouts, and
+  that the key never appears in an error.
+- `npm run ai:check -w backend` is the **live** check. It reads `GROQ_API_KEY` from `backend/.env`,
+  sends two tiny prompts and prints PASS or FAIL only. It prints SKIPPED without a key. It is not
+  part of `npm test`, so tests never spend API credit.
+- Model quality (good descriptions, correct dates, useful recommendations) is **not** covered by
+  automated tests. Try the features by hand with a real key.
