@@ -4,6 +4,13 @@ import { request } from './client';
 export type EventPayload = Omit<EventDetails, 'id' | 'totalSeats' | 'availableSeats'>;
 type Data<T> = { data: T };
 
+export interface EventDraft {
+  description: string;
+  highlights: string[];
+  faqs: { question: string; answer: string }[];
+  promo: string;
+}
+
 const unwrap = <T>(promise: Promise<Data<T>>) => promise.then((response) => response.data);
 const query = (params: Record<string, string | number>) =>
   new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)])).toString();
@@ -48,6 +55,13 @@ export const api = {
 
   adminEvents: (page: number) =>
     request<Page<EventDetails>>(`/api/admin/events?page=${page}&limit=20`),
+  draftEventContent: (body: {
+    name: string;
+    venue: string;
+    category: string;
+    eventDate: string;
+    notes?: string;
+  }) => unwrap(request<Data<EventDraft>>('/api/admin/ai/event-content', { method: 'POST', body })),
   adminBookings: (page: number) =>
     request<Page<Booking>>(`/api/admin/bookings?page=${page}&limit=20`),
 };
