@@ -47,3 +47,10 @@ jobs:
             frontend/coverage
             e2e/playwright-report
           if-no-files-found: ignore
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f backend/Dockerfile -t tickets-api .
+      - run: docker build -f frontend/Dockerfile -t tickets-web .

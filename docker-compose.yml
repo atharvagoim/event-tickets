@@ -12,3 +12,24 @@ services:
       test: ['CMD-SHELL', 'pg_isready -U postgres']
       interval: 3s
       retries: 20
+
+  # Application containers: `docker compose --profile app up --build`.
+  # Needs a real Supabase project; reads backend/.env (never baked into the image).
+  api:
+    profiles: ['app']
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file: backend/.env
+    environment:
+      NODE_ENV: production
+      CORS_ORIGINS: http://localhost:8080
+    ports: ['4000:4000']
+
+  web:
+    profiles: ['app']
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args: { VITE_API_URL: http://localhost:4000 }
+    ports: ['8080:80']
+    depends_on:
+      api: { condition: service_healthy }

@@ -114,6 +114,20 @@ npm run test:e2e
 See also the [generation report](docs/generation-report.md). Details and coverage reports: [docs/testing.md](docs/testing.md). Latest results:
 [docs/test-report.md](docs/test-report.md).
 
+## 12a. Docker
+
+The test database (`docker compose up -d --wait`) needs no configuration. To run the application
+itself in containers you need a real Supabase project and a filled-in `backend/.env`:
+
+```bash
+npm run db:migrate -w backend          # migrations run from the host, not at container start
+docker compose --profile app up --build
+# web: http://localhost:8080   api: http://localhost:4000/health
+```
+
+Both images build and the API container answers `/health` (verified locally). A full run against
+Supabase has not been verified.
+
 ## 13. Screenshots
 
 Captured from the running application with the local test stack (not a live Supabase project).
