@@ -1,0 +1,76 @@
+import { screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { mockApi, page, anEvent, renderApp, signIn } from './utils';
+
+const ask = 'POST /api/support/ask';
+
+describe('help page', () => {
+  it('is reachable from the navigation for signed-in users', async () => {
+    signIn();
+    mockApi({ 'GET /api/events/search': page([anEvent()]) });
+    const user = renderApp('/events');
+    await user.click(await screen.findByRole('link', { name: 'Help' }));
+    expect(await screen.findByRole('heading', { name: 'Help' })).toBeInTheDocument();
+  });
+
+  it('sends visitors who are signed out to sign in', async () => {
+    renderApp('/support');
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('shows the answer to a question', async () => {
+    signIn();
+    const calls = mockApi({ [ask]: { body: { data: { answer: 'You can cancel it any time.' } } } });
+    const user = renderApp('/support');
+    await user.type(await screen.findByLabelText('Your question'), 'Can I cancel?');
+    await user.click(screen.getByRole('button', { name: 'Ask' }));
+
+    expect(await screen.findByText('You can cancel it any time.')).toBeInTheDocument();
+    expect(calls[0]!.body).toEqual({ question: 'Can I cancel?' });
+  });
+
+  it('shows the answer as plain text, never as HTML', async () => {
+    signIn();
+    mockApi({ [ask]: { body: { data: { answer: '<img src=x onerror=alert(1)> hello' } } } });
+    const user = renderApp('/support');
+    await user.type(await screen.findByLabelText('Your question'), 'Hi there');
+    await user.click(screen.getByRole('button', { name: 'Ask' }));
+
+    expect(await screen.findByText('<img src=x onerror=alert(1)> hello')).toBeInTheDocument();
+    expect(document.querySelector('img[src="x"]')).toBeNull();
+  });
+
+  it('is honest about what it can and cannot do', async () => {
+    signIn();
+    mockApi({});
+    renderApp('/support');
+    expect(await screen.findByText(/cannot change or cancel/i)).toBeInTheDocument();
+    const content = within(screen.getByRole('main'));
+    expect(content.getByRole('link', { name: 'My bookings' })).toBeInTheDocument();
+  });
+
+  it('asks for a question first and makes no request', async () => {
+    signIn();
+    const calls = mockApi({});
+    const user = renderApp('/support');
+    await user.click(await screen.findByRole('button', { name: 'Ask' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/type a question/i);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('shows the server message and keeps the question when AI fails', async () => {
+    signIn();
+    mockApi({
+      [ask]: {
+        status: 503,
+        body: { error: { code: 'AI_NOT_CONFIGURED', message: 'AI features are not set up' } },
+      },
+    });
+    const user = renderApp('/support');
+    await user.type(await screen.findByLabelText('Your question'), 'Can I cancel?');
+    await user.click(screen.getByRole('button', { name: 'Ask' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('AI features are not set up');
+    expect(screen.getByLabelText('Your question')).toHaveValue('Can I cancel?');
+  });
+});
