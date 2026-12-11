@@ -5,17 +5,23 @@ import { currentUser } from '../../middleware/authenticate.js';
 import {
   analyticsSchema,
   eventContentSchema,
+  insightsSchema,
   interpretSearchSchema,
   supportSchema,
 } from './ai.validators.js';
 import type { AnalyticsService } from './analytics.service.js';
+import type { InsightsService } from './insights.service.js';
 import type { SupportService } from './support.service.js';
 import type { SearchInterpreterService } from './search-interpreter.service.js';
 import type { EventContentService } from './event-content.service.js';
 
 /** Mounted behind `requireUser` and `requireAdmin`. `content` is absent when AI is not configured. */
 export function aiRoutes(
-  services: { content?: EventContentService; analytics?: AnalyticsService },
+  services: {
+    content?: EventContentService;
+    analytics?: AnalyticsService;
+    insights?: InsightsService;
+  },
   limiter: RequestHandler,
 ) {
   const router = Router();
@@ -32,6 +38,12 @@ export function aiRoutes(
     if (!services.analytics) throw notConfigured();
     const { question } = parse(analyticsSchema, req.body);
     res.json({ data: await services.analytics.ask(question) });
+  });
+
+  router.post('/insights', limiter, async (req, res) => {
+    if (!services.insights) throw notConfigured();
+    const { days } = parse(insightsSchema, req.body);
+    res.json({ data: await services.insights.generate(days) });
   });
 
   return router;
