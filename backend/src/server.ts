@@ -2,6 +2,7 @@ import { pino } from 'pino';
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
 import { createDatabase, sslOptions } from './db/client.js';
+import { GroqProvider } from './modules/ai/groq.provider.js';
 import { SupabaseAuthProvider } from './modules/auth/supabase-auth.provider.js';
 import { createSupabaseTokenVerifier } from './modules/auth/token-verifier.js';
 
@@ -18,6 +19,13 @@ const app = createApp({
   logger,
   corsOrigins: env.CORS_ORIGINS,
   trustProxy: env.TRUST_PROXY,
+  llm: env.GROQ_API_KEY
+    ? new GroqProvider({
+        apiKey: env.GROQ_API_KEY,
+        model: env.GROQ_MODEL,
+        timeoutMs: env.GROQ_TIMEOUT_MS,
+      })
+    : undefined,
   authProvider: SupabaseAuthProvider.fromConfig(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY),
   tokenVerifier: createSupabaseTokenVerifier({
     supabaseUrl: env.SUPABASE_URL,

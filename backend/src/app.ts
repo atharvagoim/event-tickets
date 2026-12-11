@@ -12,6 +12,9 @@ import type { Database } from './db/client.js';
 import { authenticate, requireAdmin } from './middleware/authenticate.js';
 import { errorHandler, unknownRoute } from './middleware/error-handler.js';
 import type { AuthProvider } from './modules/auth/auth.provider.js';
+import { aiRoutes } from './modules/ai/ai.routes.js';
+import { EventContentService } from './modules/ai/event-content.service.js';
+import type { LlmProvider } from './modules/ai/llm.provider.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import type { TokenVerifier } from './modules/auth/token-verifier.js';
@@ -29,7 +32,9 @@ export interface AppDependencies {
   corsOrigins: string[];
   trustProxy?: number;
   clock?: Clock;
-  rateLimits?: { general: number; auth: number };
+  /** Absent when no Groq key is configured; AI endpoints then answer 503. */
+  llm?: LlmProvider;
+  rateLimits?: { general: number; auth: number; ai?: number };
 }
 
 export const openApiDocument = (): Record<string, unknown> =>
@@ -52,6 +57,7 @@ export function createApp({
   corsOrigins,
   trustProxy = 0,
   clock = () => new Date(),
+  llm,
   rateLimits = { general: 600, auth: 20 },
 }: AppDependencies) {
   const app = express();
@@ -108,6 +114,7 @@ export function createApp({
   admin.get('/bookings', async (req, res) => {
     res.json(await bookings.listAll(parse(paginationSchema, req.query)));
   });
+  admin.use('/ai', aiRoutes(llm && new EventContentService(llm), limiter(rateLimits.ai ?? 20)));
   app.use('/api/admin', requireUser, requireAdmin, admin);
 
   app.use(unknownRoute);

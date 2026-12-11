@@ -1,7 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import { ApiError } from '../../api/client';
+import { api, type EventDraft } from '../../api/endpoints';
 import { Field } from '../../components/Field';
 import { Notice } from '../../components/states';
 import { capitalise, toLocalInput } from '../../lib/format';
@@ -34,6 +37,34 @@ export function EventForm({
     },
   });
   const { errors } = form.formState;
+  const [draft, setDraft] = useState<EventDraft | null>(null);
+  const [draftProblem, setDraftProblem] = useState<string | null>(null);
+  const drafting = useMutation({
+    mutationFn: api.draftEventContent,
+    onSuccess: (result) => {
+      setDraft(result);
+      form.setValue('description', result.description, { shouldDirty: true });
+    },
+  });
+
+  function draftWithAi() {
+    const { name, venue, category, eventDate, description } = form.getValues();
+    const date = new Date(eventDate);
+    if (!name.trim() || !venue.trim() || Number.isNaN(date.getTime())) {
+      setDraftProblem(
+        'Fill in the name, venue and date first so the AI has something to work from.',
+      );
+      return;
+    }
+    setDraftProblem(null);
+    drafting.mutate({
+      name: name.trim(),
+      venue: venue.trim(),
+      category,
+      eventDate: date.toISOString(),
+      ...(description.trim() ? { notes: description.trim().slice(0, 500) } : {}),
+    });
+  }
   const serverErrors = error instanceof ApiError ? error.fieldErrors : [];
 
   return (
@@ -72,6 +103,23 @@ export function EventForm({
       <Field label="Description" error={errors.description?.message}>
         <textarea className="input py-2.5" rows={4} {...form.register('description')} />
       </Field>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          className="btn-secondary"
+          disabled={drafting.isPending}
+          onClick={draftWithAi}
+        >
+          {drafting.isPending ? 'Drafting…' : 'Draft with AI'}
+        </button>
+        <span className="text-muted text-sm">
+          Writes a description you can edit. Nothing is saved.
+        </span>
+      </div>
+      {(draftProblem || drafting.isError) && (
+        <Notice tone="error">{draftProblem ?? drafting.error?.message}</Notice>
+      )}
+      {draft && <DraftSuggestions draft={draft} />}
       {error && (
         <Notice tone="error">
           {serverErrors.length
@@ -88,5 +136,36 @@ export function EventForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/** Extra copy from the AI draft. The admin copies what they want; nothing here is saved. */
+function DraftSuggestions({ draft }: { draft: EventDraft }) {
+  return (
+    <section aria-label="AI suggestions" className="border-line space-y-4 rounded-xl border p-4">
+      <div>
+        <h3 className="text-sm font-bold">Highlights</h3>
+        <ul className="list-disc pl-5 text-sm">
+          {draft.highlights.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h3 className="text-sm font-bold">FAQs</h3>
+        <dl className="space-y-2 text-sm">
+          {draft.faqs.map((faq) => (
+            <div key={faq.question}>
+              <dt className="font-semibold">{faq.question}</dt>
+              <dd className="text-muted">{faq.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div>
+        <h3 className="text-sm font-bold">Promo line</h3>
+        <p className="text-sm">{draft.promo}</p>
+      </div>
+    </section>
   );
 }
