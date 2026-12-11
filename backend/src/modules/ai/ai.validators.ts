@@ -21,3 +21,7 @@ export const supportSchema = z.object({
 export const analyticsSchema = z.object({
   question: z.string().trim().min(2).max(300),
 });
+
+export const insightsSchema = z.object({
+  days: z.union([z.literal(7), z.literal(30), z.literal(90)]).default(30),
+});

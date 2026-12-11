@@ -15,6 +15,7 @@ import type { AuthProvider } from './modules/auth/auth.provider.js';
 import { aiRoutes, interpretSearchHandler, supportAskHandler } from './modules/ai/ai.routes.js';
 import { AnalyticsInterpreterService } from './modules/ai/analytics.interpreter.js';
 import { AnalyticsService } from './modules/ai/analytics.service.js';
+import { InsightsService } from './modules/ai/insights.service.js';
 import { EventContentService } from './modules/ai/event-content.service.js';
 import { SearchInterpreterService } from './modules/ai/search-interpreter.service.js';
 import { SupportService } from './modules/ai/support.service.js';
@@ -139,6 +140,7 @@ export function createApp({
         content: llm && new EventContentService(llm),
         analytics:
           llm && new AnalyticsService(new AnalyticsInterpreterService(llm, clock), db, clock),
+        insights: llm && new InsightsService(llm, db, clock),
       },
       limiter(rateLimits.ai ?? 20),
     ),
