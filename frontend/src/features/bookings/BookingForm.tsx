@@ -55,7 +55,7 @@ export function BookingForm({ event }: { event: EventDetails }) {
   if (hasStarted(event.eventDate)) return <Notice tone="error">This event has started.</Notice>;
   if (event.availableSeats === 0) return <Notice tone="error">This event is sold out.</Notice>;
 
-  const max = event.availableSeats;
+  const max = Math.min(event.availableSeats, 10);
   const valid = Number.isInteger(tickets) && tickets >= 1 && tickets <= max;
 
   function submit(e: FormEvent) {
