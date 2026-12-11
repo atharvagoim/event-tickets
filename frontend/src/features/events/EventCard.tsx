@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
-import { capitalise, dayAndMonth, formatMoney, hasStarted } from '../../lib/format';
+import { capitalise, cityOf, formatMoney, hasStarted } from '../../lib/format';
 import type { EventDetails } from '../../lib/types';
 import { Availability } from './Availability';
+import { DateBadge } from './DateBadge';
 import { EventArt } from './EventArt';
 
 export function EventCard({
@@ -11,34 +12,27 @@ export function EventCard({
   event: EventDetails;
   onBook: (event: EventDetails) => void;
 }) {
-  const { day, month } = dayAndMonth(event.eventDate);
   const unavailable = event.availableSeats === 0 || hasStarted(event.eventDate);
 
   return (
-    <article className="panel flex flex-col">
+    <article className="panel flex flex-col overflow-hidden">
       <div className="relative">
-        <EventArt
-          seed={event.eventCode}
-          category={event.category}
-          className="h-40 w-full rounded-t-2xl"
-        />
-        <p className="bg-card font-display absolute top-3 left-3 rounded-lg px-3 py-1 text-center leading-tight">
-          <span className="block text-2xl font-extrabold">{day}</span>
-          <span className="block text-xs font-semibold uppercase">{month}</span>
-        </p>
+        <EventArt seed={event.eventCode} category={event.category} className="h-44 w-full" />
+        <DateBadge iso={event.eventDate} className="absolute top-3 right-3 bg-white" />
       </div>
-      <div className="flex-1 px-5 pt-4 pb-5">
-        <p className="text-muted text-xs font-bold tracking-widest uppercase">
-          {capitalise(event.category)}
+      <div className="flex-1 px-5 pt-4 pb-4">
+        <p className="flex flex-wrap gap-2">
+          <span className="chip">{capitalise(event.category)}</span>
+          <span className="chip">{cityOf(event.venue)}</span>
         </p>
-        <h3 className="mt-1 text-xl leading-snug font-bold">
-          <Link to={`/events/${event.id}`} className="hover:text-flame">
+        <h3 className="poster mt-3 text-3xl break-words">
+          <Link to={`/events/${event.id}`} className="hover:underline">
             {event.name}
           </Link>
         </h3>
         <p className="text-muted mt-1 text-sm">{event.venue}</p>
       </div>
-      <div className="perforation flex items-center justify-between gap-3 px-5 py-4">
+      <div className="border-line flex items-center justify-between gap-3 border-t px-5 py-4">
         <div>
           <p className="font-display text-lg font-bold">{formatMoney(event.ticketPrice)}</p>
           <Availability event={event} />

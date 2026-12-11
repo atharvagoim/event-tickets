@@ -3,14 +3,14 @@
 @theme {
   --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
-  --color-paper: #f6f2ea;
-  --color-card: #fffdf9;
-  --color-ink: #1b1712;
-  --color-muted: #655d52;
-  --color-line: #e2dacb;
-  --color-flame: #c8341b;
-  --color-flame-dark: #a72a14;
-  --color-moss: #2e6b45;
+  --color-paper: #ffffff;
+  --color-card: #ffffff;
+  --color-ink: #0b0b0c;
+  --color-muted: #66666b;
+  --color-line: #e4e4e7;
+  --color-flame: #e5321a;
+  --color-flame-dark: #b8240f;
+  --color-moss: #1f7a45;
   --color-amber: #8a5a00;
 }
 
@@ -18,55 +18,61 @@
   @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
 }
 
+/* Poster type: the variable font's narrowest width, heavy, upper case. */
+@utility poster {
+  font-family: var(--font-display);
+  font-stretch: 75%;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 0.95;
+}
+
 @layer base {
   body {
     @apply bg-paper text-ink font-sans antialiased;
   }
   h1,
-  h2,
+  h2 {
+    @apply poster;
+  }
   h3 {
     @apply font-display tracking-tight;
   }
   :focus-visible {
-    @apply outline-flame outline-2 outline-offset-2;
+    @apply outline-ink outline-2 outline-offset-2;
+  }
+  .dark-surface :focus-visible {
+    @apply outline-white;
   }
 }
 
 @layer components {
   .btn-primary {
-    @apply btn bg-flame hover:bg-flame-dark disabled:bg-muted text-white;
+    @apply btn bg-ink hover:bg-ink/80 disabled:bg-muted text-white;
   }
   .btn-secondary {
-    @apply btn border-ink/20 hover:border-ink bg-card border;
+    @apply btn border-ink/25 text-ink hover:border-ink bg-transparent border;
+  }
+  .btn-light {
+    @apply btn text-ink bg-white hover:bg-white/85;
   }
   .btn-danger {
     @apply btn border-flame/40 text-flame-dark hover:bg-flame/10 border;
   }
+  .chip {
+    @apply inline-flex items-center rounded-full border border-current px-3 py-0.5 text-xs font-semibold;
+  }
   .input {
-    @apply border-line bg-card focus:border-ink min-h-11 w-full rounded-xl border px-3.5 text-base;
+    @apply border-line focus:border-ink min-h-11 w-full rounded-xl border bg-white px-3.5 text-base;
   }
   .panel {
-    @apply border-line bg-card rounded-2xl border;
-  }
-  /* Perforated edge that gives cards their ticket-stub shape. */
-  .perforation {
-    @apply border-line relative border-t-2 border-dashed;
-  }
-  .perforation::before,
-  .perforation::after {
-    content: '';
-    @apply bg-paper border-line absolute -top-[11px] size-5 rounded-full border;
-  }
-  .perforation::before {
-    left: -11px;
-  }
-  .perforation::after {
-    right: -11px;
+    @apply border-line rounded-2xl border bg-white;
   }
 }
 
 dialog::backdrop {
-  background: rgb(27 23 18 / 0.55);
+  background: rgb(11 11 12 / 0.6);
 }
 
 @media (prefers-reduced-motion: reduce) {

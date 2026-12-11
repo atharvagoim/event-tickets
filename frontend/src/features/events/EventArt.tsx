@@ -26,8 +26,8 @@ export function EventArt({
   const [base, accent, highlight] = PALETTES[category];
   const h = hash(seed);
   const x = 60 + (h % 280);
-  const y = 40 + ((h >> 8) % 140);
-  const tilt = ((h >> 16) % 50) - 25;
+  const y = 40 + ((h >>> 8) % 140);
+  const tilt = ((h >>> 16) % 50) - 25;
 
   return (
     <svg
@@ -44,7 +44,7 @@ export function EventArt({
             x={-80}
             y={20 + i * 52}
             width={560}
-            height={6 + ((h >> (i * 3)) % 14)}
+            height={6 + ((h >>> (i * 3)) % 14)}
             fill={highlight}
             opacity={0.16}
           />

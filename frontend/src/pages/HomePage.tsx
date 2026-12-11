@@ -8,48 +8,82 @@ import { useSession } from '../features/auth/useSession';
 import { BookingForm } from '../features/bookings/BookingForm';
 import { Availability } from '../features/events/Availability';
 import { EventArt } from '../features/events/EventArt';
-import { EventGrid } from '../features/events/EventGrid';
-import { capitalise, formatDate, formatMoney, hasStarted } from '../lib/format';
+import { EventRow } from '../features/events/EventRow';
+import { EventsPanel } from '../features/events/EventsPanel';
+import { HeroSearch } from '../features/home/HeroSearch';
+import { capitalise, cityOf, formatDate, formatMoney, hasStarted } from '../lib/format';
 import { CATEGORIES } from '../lib/types';
+
+/** Dark poster banner: art behind a gradient, with the headline and search on top. */
+function Hero({
+  art,
+  children,
+  aside,
+  tall = false,
+}: {
+  art: React.ReactNode;
+  children: React.ReactNode;
+  aside?: React.ReactNode;
+  tall?: boolean;
+}) {
+  return (
+    <section className="dark-surface bg-ink relative isolate overflow-hidden rounded-3xl text-white">
+      <div aria-hidden="true" className="absolute inset-0 -z-20">
+        {art}
+      </div>
+      <div
+        aria-hidden="true"
+        className="from-ink/95 via-ink/50 to-ink/0 absolute inset-0 -z-10 bg-gradient-to-t"
+      />
+      <div
+        className={`flex flex-col justify-end gap-8 p-6 sm:p-10 lg:grid lg:grid-cols-[1fr_21rem] lg:items-end ${tall ? 'min-h-[36rem]' : 'min-h-[28rem]'}`}
+      >
+        <div>{children}</div>
+        {aside}
+      </div>
+    </section>
+  );
+}
 
 function Welcome() {
   return (
-    <section className="grid items-center gap-10 py-6 md:grid-cols-2 md:py-16">
-      <div>
-        <h1 className="text-5xl leading-[1.05] font-extrabold md:text-6xl">
-          Nights worth leaving home for.
-        </h1>
-        <p className="text-muted mt-5 max-w-md text-lg">
-          Concerts, conferences, theatre and match days. Sign in to see what’s on and reserve your
-          seats.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link to="/register" className="btn-primary">
-            Create an account
-          </Link>
-          <Link to="/login" className="btn-secondary">
-            Sign in
-          </Link>
+    <Hero
+      tall
+      art={
+        <div className="grid size-full grid-cols-2 md:grid-cols-4">
+          {(['concert', 'festival', 'sports', 'theatre'] as const).map((category) => (
+            <EventArt
+              key={category}
+              seed={`welcome-${category}`}
+              category={category}
+              className="size-full"
+            />
+          ))}
         </div>
+      }
+    >
+      <h1 className="text-6xl sm:text-8xl">Nights worth leaving home for.</h1>
+      <p className="mt-4 max-w-xl text-lg text-white/80">
+        Concerts, festivals, theatre, comedy and match days across India. Sign in to see what’s on
+        and reserve your seats.
+      </p>
+      <HeroSearch tone="dark" className="mt-6 max-w-3xl" />
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link to="/register" className="btn-light">
+          Create an account
+        </Link>
+        <Link to="/login" className="btn-secondary border-white/40 text-white hover:border-white">
+          Sign in
+        </Link>
       </div>
-      <div className="grid grid-cols-2 gap-4">
-        {(['concert', 'theatre', 'sports', 'festival'] as const).map((category, i) => (
-          <EventArt
-            key={category}
-            seed={`welcome-${category}`}
-            category={category}
-            className={`h-44 w-full rounded-2xl ${i % 2 ? 'mt-6' : ''}`}
-          />
-        ))}
-      </div>
-    </section>
+    </Hero>
   );
 }
 
 function Discover() {
   const upcoming = useQuery({
     queryKey: ['events', 'home'],
-    queryFn: () => api.upcomingEvents(7),
+    queryFn: () => api.upcomingEvents(13),
   });
   const [booking, setBooking] = useState(false);
 
@@ -65,43 +99,59 @@ function Discover() {
       </EmptyState>
     );
   }
+  const list = rest.slice(0, 6);
+  const more = rest.slice(6, 12);
 
   return (
     <>
-      <section className="bg-ink text-paper grid overflow-hidden rounded-3xl md:grid-cols-5">
-        <div className="p-8 md:col-span-2 md:p-10">
-          <p className="text-sm font-bold tracking-widest uppercase opacity-70">Next up</p>
-          <h1 className="mt-3 text-4xl font-extrabold">{next.name}</h1>
-          <p className="mt-3 opacity-80">
-            {next.venue}
-            <br />
-            {formatDate(next.eventDate)}
-          </p>
-          <p className="font-display mt-4 text-2xl font-bold">{formatMoney(next.ticketPrice)}</p>
-          <div className="bg-card mt-3 inline-block rounded-full px-3 py-1">
-            <Availability event={next} />
+      <Hero
+        art={
+          <EventArt
+            seed={next.eventCode}
+            category={next.category}
+            className="size-full object-cover"
+          />
+        }
+        aside={
+          <div className="rounded-2xl bg-white/10 p-5 backdrop-blur-md">
+            <p className="text-xs font-bold tracking-widest uppercase opacity-80">Next up</p>
+            <p className="poster mt-2 text-3xl">{next.name}</p>
+            <p className="mt-2 text-sm text-white/80">
+              {next.venue}
+              <br />
+              {formatDate(next.eventDate)} · {capitalise(next.category)} · {cityOf(next.venue)}
+            </p>
+            <p className="mt-3 flex items-center gap-3">
+              <span className="font-display text-xl font-bold">
+                {formatMoney(next.ticketPrice)}
+              </span>
+              <span className="rounded-full bg-white px-3 py-0.5">
+                <Availability event={next} />
+              </span>
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <button
+                type="button"
+                className="btn-light"
+                disabled={next.availableSeats === 0 || hasStarted(next.eventDate)}
+                aria-label={`Book ${next.name}`}
+                onClick={() => setBooking(true)}
+              >
+                Book
+              </button>
+              <Link
+                to={`/events/${next.id}`}
+                className="btn-secondary border-white/40 text-white hover:border-white"
+              >
+                See details
+              </Link>
+            </div>
           </div>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <button
-              type="button"
-              className="btn-primary"
-              disabled={next.availableSeats === 0 || hasStarted(next.eventDate)}
-              aria-label={`Book ${next.name}`}
-              onClick={() => setBooking(true)}
-            >
-              Book
-            </button>
-            <Link to={`/events/${next.id}`} className="btn-secondary text-ink">
-              See details
-            </Link>
-          </div>
-        </div>
-        <EventArt
-          seed={next.eventCode}
-          category={next.category}
-          className="h-52 w-full md:col-span-3 md:h-full"
-        />
-      </section>
+        }
+      >
+        <h1 className="text-6xl sm:text-8xl">What’s happening across India?</h1>
+        <HeroSearch tone="dark" className="mt-6 max-w-3xl" />
+      </Hero>
 
       <nav aria-label="Categories" className="my-8 flex gap-2 overflow-x-auto pb-1">
         {CATEGORIES.map((category) => (
@@ -111,13 +161,27 @@ function Discover() {
         ))}
       </nav>
 
-      <div className="mb-5 flex items-end justify-between gap-4">
-        <h2 className="text-2xl font-bold">Coming soon</h2>
-        <Link to="/events" className="text-flame font-semibold hover:underline">
-          Browse all events
-        </Link>
+      <div className="grid gap-10 lg:grid-cols-[1fr_26rem]">
+        <section aria-labelledby="coming-soon" className="min-w-0">
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <h2 id="coming-soon" className="text-5xl">
+              Coming soon
+            </h2>
+            <Link to="/events" className="font-semibold underline-offset-4 hover:underline">
+              Browse all events
+            </Link>
+          </div>
+          <ul className="grid gap-x-10 gap-y-8 2xl:grid-cols-2">
+            {list.map((event) => (
+              <li key={event.id}>
+                <EventRow event={event} />
+              </li>
+            ))}
+          </ul>
+        </section>
+        <EventsPanel title="More to explore" events={more} />
       </div>
-      <EventGrid events={rest} />
+
       {booking && (
         <Dialog title={next.name} onClose={() => setBooking(false)}>
           <BookingForm key={next.id} event={next} />
