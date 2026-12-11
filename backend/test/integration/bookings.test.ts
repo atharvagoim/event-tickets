@@ -167,6 +167,20 @@ describe('cancellation', () => {
   const cancel = (user: User, bookingId: string) =>
     h.api().post(`/api/bookings/${bookingId}/cancel`).set(user.auth);
 
+  it('lets the freed seats be booked again by someone else', async () => {
+    const event = await h.createEvent({ totalSeats: 4 });
+    const first = await h.createUser();
+    const second = await h.createUser();
+    const { body } = await book(first, event.id, { tickets: 4 });
+    expect((await book(second, event.id, { tickets: 1 })).status).toBe(409);
+
+    expect((await cancel(first, body.data.id)).status).toBe(200);
+
+    const rebook = await book(second, event.id, { tickets: 4 });
+    expect(rebook.status).toBe(201);
+    expect(rebook.body.data.tickets).toBe(4);
+  });
+
   async function booked() {
     const event = await h.createEvent();
     const user = await h.createUser();
