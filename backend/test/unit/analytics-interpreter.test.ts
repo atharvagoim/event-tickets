@@ -54,11 +54,20 @@ describe('AnalyticsInterpreterService', () => {
   });
 
   it('defaults and clamps the result limit to 1–10', async () => {
-    expect((await interpret({ intent: 'top_events_by_revenue' }).result).limit).toBe(5);
-    expect((await interpret({ intent: 'top_events_by_revenue', limit: 500 }).result).limit).toBe(
-      10,
-    );
-    expect((await interpret({ intent: 'top_events_by_revenue', limit: 0 }).result).limit).toBe(1);
+    expect(
+      ((await interpret({ intent: 'top_events_by_revenue' }).result) as { limit: number }).limit,
+    ).toBe(5);
+    expect(
+      (
+        (await interpret({ intent: 'top_events_by_revenue', limit: 500 }).result) as {
+          limit: number;
+        }
+      ).limit,
+    ).toBe(10);
+    expect(
+      ((await interpret({ intent: 'top_events_by_revenue', limit: 0 }).result) as { limit: number })
+        .limit,
+    ).toBe(1);
   });
 
   it('drops null and blank dates', async () => {
