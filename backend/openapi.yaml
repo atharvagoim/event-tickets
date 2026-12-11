@@ -494,6 +494,7 @@ paths:
                 tickets:
                   type: integer
                   minimum: 1
+                  maximum: 10
                   example: 2
       responses:
         '201':

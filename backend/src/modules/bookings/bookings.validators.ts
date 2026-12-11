@@ -5,7 +5,8 @@ export const bookSchema = z.object({
   tickets: z
     .number({ error: 'Tickets must be a number' })
     .int('Tickets must be a whole number')
-    .min(1, 'Book at least 1 ticket'),
+    .min(1, 'Book at least 1 ticket')
+    .max(10, 'Book at most 10 tickets'),
 });
 
 export const idempotencyKeySchema = z
