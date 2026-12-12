@@ -1,4 +1,4 @@
-import type { Booking, EventDetails, Page, Session } from '../lib/types';
+import type { Booking, EventDetails, Page, Session, User } from '../lib/types';
 import { request } from './client';
 
 export type EventPayload = Omit<EventDetails, 'id' | 'totalSeats' | 'availableSeats'>;
@@ -58,6 +58,9 @@ export const api = {
     unwrap(request<Data<RegisterResult>>('/api/auth/register', { method: 'POST', body })),
   login: (body: { email: string; password: string }) =>
     unwrap(request<Data<Session>>('/api/auth/login', { method: 'POST', body })),
+
+  /** The current account as the server sees it, including its role right now. */
+  me: () => unwrap(request<Data<User>>('/api/auth/me')),
 
   searchEvents: (params: Record<string, string | number>) =>
     request<Page<EventDetails>>(`/api/events/search?${query(params)}`),
