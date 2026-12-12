@@ -26,7 +26,7 @@ describe('admin access', () => {
     expect(
       await screen.findByRole('heading', { name: 'Admin access required' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/t@example\.test/)).toBeInTheDocument();
+    expect(screen.getByText('t@example.test', { selector: 'strong' })).toBeInTheDocument();
     expect(screen.getByText(/does not have the admin role/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to events' })).toHaveAttribute('href', '/events');
     expect(screen.queryByRole('heading', { name: 'Admin dashboard' })).not.toBeInTheDocument();
