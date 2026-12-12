@@ -93,7 +93,7 @@ npm run dev:frontend            # http://localhost:5173
 7. Tokens: projects with asymmetric signing keys need nothing more. Legacy HS256 projects must set
    `SUPABASE_JWT_SECRET`.
 8. Make yourself an admin: register in the app, then
-   `npm run make-admin -w backend -- you@example.com`, and sign in again.
+   `npm run make-admin -w backend -- you@example.com`, then open the Admin page (or press "Check again" on the "Admin access required" page). The app re-checks your role with the server, so you do not need to sign in again. The Admin link appears once it is confirmed.
 
 ## 10. Environment variables
 
